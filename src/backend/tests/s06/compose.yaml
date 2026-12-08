@@ -1,0 +1,8 @@
+services:
+  backend:
+    environment:
+      Jwt__Key: "${VOLT_S06_JWT_KEY:?Run program.cs to generate a test key}"
+    ports: !override
+      - "127.0.0.1::8080"
+  postgres:
+    ports: !reset []

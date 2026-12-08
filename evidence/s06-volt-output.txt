@@ -1,0 +1,18 @@
+5491baa711923dbc6acef802b2f096a4f1d85e73ebb209c724ed05ae11242fe2  src/backend/tests/s06/Volt.S06.Checks.csproj
+Base commit: da19752a7a1561d038fad2e628241c4ba76aa902
+SDK: 9.0.308
+Parent Compose settings: COMPOSE_ANSI=always COMPOSE_PROGRESS=tty
+Exit code: 0
+
+Application check output:
+PASS invalid fields and malformed JSON return HTTP 400 without creating a user
+PASS valid registration returns HTTP 201 and a public response
+PASS PostgreSQL stores a password hash without the plaintext
+PASS login with an incorrect password returns HTTP 401
+PASS correct password signs in and the token returns the expected profile
+PASS backend and PostgreSQL logs contain neither submitted passwords nor the stored hash
+
+Tested file SHA-256:
+b4a73c374911909474de03232cf4029b205b517f03590bbd3422ba091d3af480  src/backend/tests/s06/Program.cs
+5491baa711923dbc6acef802b2f096a4f1d85e73ebb209c724ed05ae11242fe2  src/backend/tests/s06/Volt.S06.Checks.csproj
+d7074caa673345a500a68a8947f0d2f469847d94675d5b483a4d13821e2715ae  src/backend/tests/s06/compose.yaml
