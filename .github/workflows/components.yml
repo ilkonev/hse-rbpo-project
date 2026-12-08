@@ -1,0 +1,30 @@
+name: Volt component analysis
+
+on:
+  push:
+    branches: [main, s-11]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Scan dependencies and runtime images
+        run: bash scripts/component-checks.sh "$RUNNER_TEMP/volt-components"
+
+      - name: Upload component evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: volt-components-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/volt-components/
+          if-no-files-found: warn
