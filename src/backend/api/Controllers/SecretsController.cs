@@ -22,14 +22,11 @@ public sealed class SecretsController(VoltDbContext db) : ControllerBase
         var secrets = await db.Secrets.AsNoTracking()
             .Where(item => item.WorkspaceId == workspaceId &&
                 (workspace.OwnerId == userId || db.SecretGrants.Any(grant => grant.SecretId == item.Id && grant.UserId == userId)))
+            .Select(item => new SecretSummaryResponse(item.Id, item.WorkspaceId, item.Name, item.Description, item.CreatedAt, item.UpdatedAt))
             .ToListAsync(cancellationToken);
         if (workspace.OwnerId != userId && secrets.Count == 0 && !await db.SecretGrants.AnyAsync(item => item.UserId == userId && item.Secret.WorkspaceId == workspaceId, cancellationToken))
             return NotFound();
-
-        var actor = await db.Users.SingleAsync(item => item.Id == userId, cancellationToken);
-        foreach (var secret in secrets) AddAudit(workspace, actor, "secret.read", secret.Id);
-        await db.SaveChangesAsync(cancellationToken);
-        return Ok(secrets.Select(ToResponse));
+        return Ok(secrets);
     }
 
     [HttpPost("api/workspaces/{workspaceId:guid}/secrets")]

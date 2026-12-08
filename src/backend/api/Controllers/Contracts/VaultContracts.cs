@@ -39,6 +39,7 @@ public sealed class GrantReaderRequest
 }
 
 public sealed record WorkspaceResponse(Guid Id, string Name, string Role, DateTimeOffset CreatedAt);
+public sealed record SecretSummaryResponse(Guid Id, Guid WorkspaceId, string Name, string? Description, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 public sealed record SecretResponse(Guid Id, Guid WorkspaceId, string Name, string? Description, string Value, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 public sealed record ReaderResponse(Guid UserId, string Email, DateTimeOffset GrantedAt);
 public sealed record AuditEventResponse(Guid Id, string Action, Guid ObjectId, Guid ActorId, DateTimeOffset CreatedAt);

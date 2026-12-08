@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -53,6 +53,7 @@ function Dashboard({ user, onLogout }) {
   const [workspaces, setWorkspaces] = useState([]);
   const [workspaceId, setWorkspaceId] = useState('');
   const [secrets, setSecrets] = useState([]);
+  const [secretDetail, setSecretDetail] = useState(null);
   const [readers, setReaders] = useState([]);
   const [audit, setAudit] = useState([]);
   const [selectedSecret, setSelectedSecret] = useState('');
@@ -60,6 +61,7 @@ function Dashboard({ user, onLogout }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const secretRequestId = useRef(0);
   const currentWorkspace = workspaces.find(item => item.id === workspaceId);
   const isOwner = currentWorkspace?.role === 'owner';
 
@@ -76,7 +78,30 @@ function Dashboard({ user, onLogout }) {
       role === 'owner' ? api(`/api/workspaces/${id}/audit`) : Promise.resolve([])
     ]);
     setSecrets(items); setAudit(events);
-    setSelectedSecret(old => items.some(item => item.id === old) ? old : items[0]?.id || '');
+  }
+
+  function switchWorkspace(id) {
+    secretRequestId.current += 1;
+    setWorkspaceId(id);
+    setSelectedSecret('');
+    setSecretDetail(null);
+    setEditing(null);
+    setReaders([]);
+    setError('');
+  }
+
+  async function openSecret(id) {
+    const requestId = ++secretRequestId.current;
+    setSelectedSecret(id);
+    setSecretDetail(null);
+    setEditing(null);
+    setError('');
+    try {
+      const detail = await api(`/api/secrets/${id}`);
+      if (secretRequestId.current === requestId) setSecretDetail(detail);
+    } catch (exception) {
+      if (secretRequestId.current === requestId) setError(exception.message);
+    }
   }
 
   useEffect(() => { refreshWorkspaces().catch(exception => setError(exception.message)); }, []);
@@ -96,16 +121,23 @@ function Dashboard({ user, onLogout }) {
 
   async function createWorkspace(data) {
     const result = await api('/api/workspaces', { method: 'POST', body: JSON.stringify(data) });
+    secretRequestId.current += 1;
+    setSelectedSecret(''); setSecretDetail(null); setEditing(null); setReaders([]);
     await refreshWorkspaces(result.id);
   }
   async function saveSecret(data) {
+    const targetWorkspaceId = editing?.workspaceId;
+    if (!targetWorkspaceId || targetWorkspaceId !== workspaceId) {
+      throw new Error('Рабочее пространство изменилось. Откройте редактор заново.');
+    }
     const path = editing?.id ? `/api/secrets/${editing.id}` : `/api/workspaces/${workspaceId}/secrets`;
     const result = await api(path, { method: editing?.id ? 'PUT' : 'POST', body: JSON.stringify(data) });
-    setEditing(null); setSelectedSecret(result.id); await refreshVault(workspaceId);
+    secretRequestId.current += 1;
+    setEditing(null); setSelectedSecret(result.id); setSecretDetail(result); await refreshVault(workspaceId);
   }
   async function removeSecret(id) {
     if (!window.confirm('Удалить этот секрет?')) return;
-    try { await api(`/api/secrets/${id}`, { method: 'DELETE' }); setSelectedSecret(''); await refreshVault(workspaceId); setNotice('Секрет удалён.'); }
+    try { await api(`/api/secrets/${id}`, { method: 'DELETE' }); secretRequestId.current += 1; setSelectedSecret(''); setSecretDetail(null); await refreshVault(workspaceId); setNotice('Секрет удалён.'); }
     catch (exception) { setError(exception.message); }
   }
   async function addReader(data) {
@@ -117,21 +149,21 @@ function Dashboard({ user, onLogout }) {
     catch (exception) { setError(exception.message); }
   }
 
-  const activeSecret = secrets.find(item => item.id === selectedSecret);
+  const activeSecret = secretDetail?.id === selectedSecret ? secretDetail : null;
   return <main className="dashboard"><header><p className="brand-name">Volt</p><div className="account"><span>{user.displayName || user.email}</span><button className="link logout" onClick={onLogout}>Выйти</button></div></header>
     <div className="app-layout"><aside className="sidebar"><p className="eyebrow">Рабочие пространства</p>
-      {workspaces.map(item => <button key={item.id} className={`workspace-choice ${item.id === workspaceId ? 'active' : ''}`} onClick={() => setWorkspaceId(item.id)}>{item.name}<small>{item.role === 'owner' ? 'Владелец' : 'Читатель'}</small></button>)}
+      {workspaces.map(item => <button key={item.id} disabled={busy} className={`workspace-choice ${item.id === workspaceId ? 'active' : ''}`} onClick={() => switchWorkspace(item.id)}>{item.name}<small>{item.role === 'owner' ? 'Владелец' : 'Читатель'}</small></button>)}
       <form className="compact-form" onSubmit={event => runForm(event, createWorkspace)}><label>Новое пространство<input name="name" maxLength="120" required placeholder="Например, Команда" /></label><button disabled={busy}>Создать</button></form>
     </aside>
     <section className="content vault-content"><p className="eyebrow">Хранилище секретов</p><h1>{currentWorkspace?.name || 'Создайте рабочее пространство'}</h1>
       {error && <p className="error banner">{error}</p>}{notice && <p className="notice banner">{notice}</p>}
       {!workspaceId ? <p className="muted">Рабочие пространства и доступные вам секреты появятся здесь.</p> : <div className="vault-grid">
-        <section className="panel"><div className="panel-heading"><h2>Секреты</h2>{isOwner && <button className="secondary" onClick={() => setEditing({ name: '', description: '', value: '' })}>Добавить</button>}</div>
-          {secrets.length === 0 ? <p className="muted">Пока нет доступных секретов.</p> : <ul className="secret-list">{secrets.map(item => <li key={item.id}><button className={`secret-choice ${item.id === selectedSecret ? 'active' : ''}`} onClick={() => { setSelectedSecret(item.id); setEditing(null); }}><strong>{item.name}</strong><small>{item.description || 'Без описания'}</small></button></li>)}</ul>}
+        <section className="panel"><div className="panel-heading"><h2>Секреты</h2>{isOwner && <button className="secondary" onClick={() => setEditing({ workspaceId, name: '', description: '', value: '' })}>Добавить</button>}</div>
+          {secrets.length === 0 ? <p className="muted">Пока нет доступных секретов.</p> : <ul className="secret-list">{secrets.map(item => <li key={item.id}><button className={`secret-choice ${item.id === selectedSecret ? 'active' : ''}`} onClick={() => openSecret(item.id)}><strong>{item.name}</strong><small>{item.description || 'Без описания'}</small></button></li>)}</ul>}
         </section>
         <section className="panel secret-panel">{editing ? <><div className="panel-heading"><h2>{editing.id ? 'Изменить секрет' : 'Новый секрет'}</h2><button className="link" onClick={() => setEditing(null)}>Отмена</button></div>
           <form onSubmit={event => runForm(event, saveSecret)}><label>Название<input name="name" required maxLength="120" defaultValue={editing.name} /></label><label>Описание<input name="description" maxLength="1000" defaultValue={editing.description || ''} /></label><label>Значение<textarea name="value" required maxLength="8192" rows="4" defaultValue={editing.value} /></label><button disabled={busy}>Сохранить</button></form>
-        </> : activeSecret ? <><div className="panel-heading"><h2>{activeSecret.name}</h2>{isOwner && <div className="actions"><button className="secondary" onClick={() => setEditing(activeSecret)}>Изменить</button><button className="danger" onClick={() => removeSecret(activeSecret.id)}>Удалить</button></div>}</div>
+        </> : activeSecret ? <><div className="panel-heading"><h2>{activeSecret.name}</h2>{isOwner && <div className="actions"><button className="secondary" onClick={() => setEditing({ ...activeSecret, workspaceId })}>Изменить</button><button className="danger" onClick={() => removeSecret(activeSecret.id)}>Удалить</button></div>}</div>
           {activeSecret.description && <p className="muted">{activeSecret.description}</p>}<label>Секрет<input className="secret-value" readOnly value={activeSecret.value} /></label>
           {isOwner && <><div className="divider"/><h3>Доступ читателей</h3><form className="inline-form" onSubmit={event => runForm(event, addReader)}><label>Email пользователя<input name="email" type="email" required placeholder="person@example.com" /></label><button disabled={busy}>Выдать доступ</button></form><ul className="reader-list">{readers.map(item => <li key={item.userId}><span>{item.email}</span><button className="link" onClick={() => revokeReader(item.userId)}>Отозвать</button></li>)}</ul></>}
         </> : <p className="muted">Выберите секрет из списка.</p>}</section>

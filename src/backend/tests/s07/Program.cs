@@ -75,9 +75,16 @@ async Task VerifyAsync()
     Assert(workspaces.RootElement.EnumerateArray().Any(item => item.GetProperty("id").GetGuid() == workspaceId), "Shared workspace was not listed");
     var sharedSecrets = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/secrets", token: reader.Token, expected: HttpStatusCode.OK);
     Assert(sharedSecrets.RootElement.GetArrayLength() == 1, "Reader cannot list a granted secret");
+    Assert(!sharedSecrets.RootElement[0].TryGetProperty("value", out _), "Secret listing exposed the secret value");
+    var auditAfterList = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
+    Assert(!auditAfterList.RootElement.EnumerateArray().Any(item => item.GetProperty("action").GetString() == "secret.read"), "Listing metadata created a secret.read audit event");
     var read = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.OK);
     Assert(read.RootElement.GetProperty("value").GetString() == "s06-test-secret-value", "Reader did not get the expected value");
-    Console.WriteLine("PASS owner grants read access and the reader sees only the shared secret");
+    var auditAfterRead = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
+    Assert(auditAfterRead.RootElement.EnumerateArray().Any(item =>
+        item.GetProperty("action").GetString() == "secret.read" && item.GetProperty("actorId").GetGuid() == reader.Id && item.GetProperty("objectId").GetGuid() == secretId),
+        "Reading one secret did not create its matching audit event");
+    Console.WriteLine("PASS secret listing returns metadata only; detail request returns value and records the actual read");
 
     await SendAsync(HttpMethod.Put, $"/api/secrets/{secretId}",
         new { name = "Changed", description = "", value = "tampered" }, reader.Token, HttpStatusCode.Forbidden);
