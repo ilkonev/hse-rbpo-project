@@ -1,0 +1,35 @@
+name: Volt verification
+
+on:
+  push:
+    branches: [main, s-08]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Build, start Compose, and run integration checks
+        run: bash scripts/verify.sh "$RUNNER_TEMP/volt-verification"
+
+      - name: Upload verification evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: volt-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/volt-verification/
+          if-no-files-found: warn
