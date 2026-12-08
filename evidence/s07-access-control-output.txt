@@ -6,6 +6,7 @@ Runtime: .NET SDK 9.0.305; Docker Server 29.1.2; Docker Compose 2.40.3
 Run date: 2026-12-08
 Exit code: 0
 
+PASS Swagger UI and OpenAPI document expose API routes and JWT Bearer authorization
 PASS anonymous workspace access is rejected
 PASS owner creates a workspace and secret
 PASS ungranted reader and unrelated user cannot read the secret
@@ -20,5 +21,8 @@ b608f54056280698e8a4d02bcf0cf7d7ebe28dd3df4098635c224104c1b53449  src/backend/ap
 174c3951319a9a3d1a5eef7ccc89d43243d858be590c5a35d59be8d0b3960ed5  src/backend/api/Controllers/WorkspacesController.cs
 937dd77520a365bf782e25a90eb8768be6bbaf6e0735da4afbb6e903e7cbe02a  src/backend/api/Data/VoltDbContext.cs
 9bd9ac5f9b6c8cf9cf609a56df894f3aac982331e3e4757e99592cd1e46cac2f  src/backend/api/Migrations/202612080001_AddVaultAndAccessControl.cs
-3ece3f722b1228af8e729c8fb1f17c10735d265fa86c60a7aef6b19e2b77ee00  src/backend/tests/s07/Program.cs
+d345bedfaf95d97a76f202314185d83e8f3550f54559e8557d27b0b4fd64486b  src/backend/tests/s07/Program.cs
 e793f2b586daf789cfde633ed41dfac8c1c8e468e5e16eb3605912604e911  src/backend/tests/s07/compose.yaml
+4865ac7581fcd8eca8e59f77840b1f9d84641ee7af6437feefaa1b9b6080a650  src/backend/api/Volt.Api.csproj
+7000a19e5c76644c475500f7fa76d611756d5cdedc6773fcdebc5c1a9ac39682  src/backend/api/Program.cs
+be56eac0ffd304ea40e3aad27a8e3c6fa711a383457b3e58ab17d69a1f4ee116  src/backend/api/Swagger/AuthorizeOperationFilter.cs

@@ -25,6 +25,24 @@ async Task VerifyAsync()
     var address = (await ComposeAsync("port", "backend", "8080")).Trim();
     using var client = new HttpClient { BaseAddress = new Uri($"http://{address}"), Timeout = TimeSpan.FromSeconds(5) };
     await WaitForHealthAsync(client);
+    using (var swaggerUi = await client.GetAsync("/swagger/index.html"))
+    {
+        Assert(swaggerUi.StatusCode == HttpStatusCode.OK, "Swagger UI is unavailable");
+        Assert((await swaggerUi.Content.ReadAsStringAsync()).Contains("Swagger UI", StringComparison.OrdinalIgnoreCase), "Swagger UI page did not render");
+    }
+    using (var openApiResponse = await client.GetAsync("/swagger/v1/swagger.json"))
+    {
+        Assert(openApiResponse.StatusCode == HttpStatusCode.OK, "OpenAPI document is unavailable");
+        using var openApi = JsonDocument.Parse(await openApiResponse.Content.ReadAsStringAsync());
+        var root = openApi.RootElement;
+        Assert(root.GetProperty("paths").TryGetProperty("/api/workspaces", out _), "OpenAPI document is missing workspace routes");
+        Assert(root.GetProperty("components").GetProperty("securitySchemes").TryGetProperty("Bearer", out _), "OpenAPI document is missing JWT Bearer authentication");
+        var protectedOperation = root.GetProperty("paths").GetProperty("/api/workspaces").GetProperty("get");
+        Assert(protectedOperation.GetProperty("security").EnumerateArray().Any(item => item.TryGetProperty("Bearer", out _)), "Protected route is missing its Bearer requirement");
+        var publicOperation = root.GetProperty("paths").GetProperty("/api/auth/register").GetProperty("post");
+        Assert(!publicOperation.TryGetProperty("security", out _), "Public registration route must not be documented as requiring authentication");
+    }
+    Console.WriteLine("PASS Swagger UI and OpenAPI document expose API routes and JWT Bearer authorization");
 
     using var anonymous = await SendAsync(HttpMethod.Post, "/api/workspaces", new { name = "Denied" }, expected: HttpStatusCode.Unauthorized);
     Console.WriteLine("PASS anonymous workspace access is rejected");
