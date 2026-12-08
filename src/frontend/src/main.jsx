@@ -2,8 +2,6 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
-const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:5050';
-
 function App() {
   const [user, setUser] = useState(null);
   const [registerMode, setRegisterMode] = useState(false);
@@ -18,7 +16,7 @@ function App() {
   }, []);
 
   async function request(path, options = {}) {
-    const response = await fetch(`${apiUrl}${path}`, {
+    const response = await fetch(path, {
       ...options,
       headers: { 'Content-Type': 'application/json', ...options.headers }
     });
