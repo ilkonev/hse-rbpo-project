@@ -53,7 +53,8 @@ async Task VerifyAsync()
     var workspace = await SendAsync(HttpMethod.Post, "/api/workspaces", new { name = "Team vault" }, owner.Token, HttpStatusCode.Created);
     var workspaceId = workspace.RootElement.GetProperty("id").GetGuid();
     var secret = await SendAsync(HttpMethod.Post, $"/api/workspaces/{workspaceId}/secrets",
-        new { name = "Deploy token", description = "CI access", value = "s06-test-secret-value" }, owner.Token, HttpStatusCode.Created);
+        new { name = "Deploy token", description = "CI access", value = "s06-test-secret-value" }, owner.Token,
+        HttpStatusCode.Created, expectNoStore: true);
     var secretId = secret.RootElement.GetProperty("id").GetGuid();
     var outsiderWorkspace = await SendAsync(HttpMethod.Post, "/api/workspaces", new { name = "Other team" }, outsider.Token, HttpStatusCode.Created);
     var outsiderWorkspaceId = outsiderWorkspace.RootElement.GetProperty("id").GetGuid();
@@ -78,7 +79,8 @@ async Task VerifyAsync()
     Assert(!sharedSecrets.RootElement[0].TryGetProperty("value", out _), "Secret listing exposed the secret value");
     var auditAfterList = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
     Assert(!auditAfterList.RootElement.EnumerateArray().Any(item => item.GetProperty("action").GetString() == "secret.read"), "Listing metadata created a secret.read audit event");
-    var read = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.OK);
+    var read = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token,
+        expected: HttpStatusCode.OK, expectNoStore: true);
     Assert(read.RootElement.GetProperty("value").GetString() == "s06-test-secret-value", "Reader did not get the expected value");
     var auditAfterRead = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
     Assert(auditAfterRead.RootElement.EnumerateArray().Any(item =>
@@ -98,8 +100,10 @@ async Task VerifyAsync()
     Console.WriteLine("PASS reader cannot modify, delete, or share; rejected changes preserve state");
 
     var updated = await SendAsync(HttpMethod.Put, $"/api/secrets/{secretId}",
-        new { name = "Deploy token rotated", description = "Updated", value = "rotated-value" }, owner.Token, HttpStatusCode.OK);
+        new { name = "Deploy token rotated", description = "Updated", value = "rotated-value" }, owner.Token,
+        HttpStatusCode.OK, expectNoStore: true);
     Assert(updated.RootElement.GetProperty("value").GetString() == "rotated-value", "Owner update was not saved");
+    Console.WriteLine("PASS secret creation, reading and updating responses forbid HTTP caching");
     var readers = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}/readers", token: owner.Token, expected: HttpStatusCode.OK);
     Assert(readers.RootElement.GetArrayLength() == 1, "Owner cannot inspect the grant list");
     await SendAsync(HttpMethod.Delete, $"/api/secrets/{secretId}/readers/{reader.Id}", token: owner.Token, expected: HttpStatusCode.NoContent);
@@ -130,13 +134,15 @@ async Task VerifyAsync()
     }
 
     async Task<JsonDocument> SendAsync(HttpMethod method, string path, object? body = null, string? token = null,
-        HttpStatusCode expected = HttpStatusCode.OK)
+        HttpStatusCode expected = HttpStatusCode.OK, bool expectNoStore = false)
     {
         using var request = new HttpRequestMessage(method, path);
         if (body is not null) request.Content = JsonContent.Create(body);
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await client.SendAsync(request);
         Assert(response.StatusCode == expected, $"{method} {path}: expected {(int)expected}, got {(int)response.StatusCode}");
+        if (expectNoStore)
+            Assert(response.Headers.CacheControl?.NoStore == true, $"{method} {path}: missing Cache-Control: no-store");
         var text = await response.Content.ReadAsStringAsync();
         return JsonDocument.Parse(text.Length == 0 ? "null" : text);
     }

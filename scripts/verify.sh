@@ -53,6 +53,19 @@ verify_stand() (
     fi
     printf 'PASS frontend serves Volt and forwards /api to the backend\n'
     "${compose[@]}" images backend frontend postgres
+
+    # A healthy stand with an injected JWT key cannot detect an embedded fallback.
+    local backend_image startup
+    backend_image=$(docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q backend)")
+    if startup=$(docker run --rm --network none --ulimit core=0 "$backend_image" 2>&1); then
+        printf 'FAIL backend started without a runtime JWT signing key\n' >&2
+        return 1
+    fi
+    if [[ "$startup" != *'Задайте ключ подписи JWT'* ]]; then
+        printf 'FAIL backend did not report a missing JWT signing key\n' >&2
+        return 1
+    fi
+    printf 'PASS built backend refuses to start without a runtime JWT signing key\n'
 )
 
 wait_for_http() {

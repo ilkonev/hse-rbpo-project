@@ -1,0 +1,44 @@
+S09 verification output extracts
+Run date: 2026-12-08
+Base commit: c22e2fbaad7bce46d2e639bd904f71ce9b9a8806
+Source state: working tree
+
+Before cache change, with the no-store assertion enabled:
+Command: dotnet run --configuration Release --project src/backend/tests/s07/Volt.S07.Checks.csproj -p:EnableProjectDataOnBuild=false
+Exit code: 134
+Assertion output (fixture UUID omitted):
+POST /api/workspaces/{workspaceId}/secrets: missing Cache-Control: no-store
+
+After cache change:
+Command: bash scripts/verify.sh
+Exit code: 0
+
+#18 exporting config sha256:f795fb1209808d7de357d57a578320eb1c536e5a8f80d0706f7371b292f86992 done
+PASS backend /health
+PASS frontend serves Volt and forwards /api to the backend
+PASS built backend refuses to start without a runtime JWT signing key
+PASS invalid fields and malformed JSON return HTTP 400 without creating a user
+PASS valid registration returns HTTP 201 and a public response
+PASS PostgreSQL stores a password hash without the plaintext
+PASS login with an incorrect password returns HTTP 401
+PASS correct password signs in and the token returns the expected profile
+PASS backend and PostgreSQL logs contain neither submitted passwords nor the stored hash
+PASS Swagger UI and OpenAPI document expose API routes and JWT Bearer authorization
+PASS anonymous workspace access is rejected
+PASS owner creates a workspace and secret
+PASS ungranted reader and unrelated user cannot read the secret
+PASS secret listing returns metadata only; detail request returns value and records the actual read
+PASS reader cannot modify, delete, or share; rejected changes preserve state
+PASS secret creation, reading and updating responses forbid HTTP caching
+PASS owner updates the secret and revocation immediately removes reader access
+PASS audit records actions without secret values and is owner-only
+PASS owner deletes a secret
+PASS S08 verification completed
+
+SHA-256 of changed verification and application files:
+f49bfa0b83ef236e112c61417a65d8dd04c351918aabc62f8758b1752a762494  .gitleaks.toml
+e9586c8cc9f7e87624d4e7d264fea92484e59929ccfe721003e4dc4d1af4d817  .semgrep.yml
+be00c6f93055289c5557728bec8af74de23a17b100666255727cbdfecbe13e1f  scripts/security-checks.sh
+30241c5b5c24b7b7da0df6da51f3e78be0370a24a095113117b8199aeed10238  scripts/verify.sh
+3813ab5e1e51a5a3b45f6923bcee1c4dea282e92505949b80a4b2295933ecc7c  src/backend/api/Controllers/SecretsController.cs
+944b32baa99da6a13c66d18c39e2b5a829c8149637389e77d4534178a5ba68c1  src/backend/tests/s07/Program.cs

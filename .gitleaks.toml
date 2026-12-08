@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "volt-appsettings-signing-key"
+description = "Literal signing key in Volt API configuration"
+path = '''(^|/)src/backend/api/appsettings[^/]*\.json$'''
+regex = '''"Key"[ \t]*:[ \t]*"([^"\r\n]{32,})"'''
+secretGroup = 1

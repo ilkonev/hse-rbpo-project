@@ -1,0 +1,32 @@
+name: Volt security checks
+
+on:
+  push:
+    branches: [main, s-09]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout with history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Run Semgrep and Gitleaks
+        run: bash scripts/security-checks.sh "$RUNNER_TEMP/volt-security"
+
+      - name: Upload security evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: volt-security-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/volt-security/
+          if-no-files-found: warn
