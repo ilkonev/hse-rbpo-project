@@ -5,9 +5,10 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=volt;Username=volt;Password=volt
-      FrontendUrl: http://localhost:8080
+      FrontendUrl: http://localhost:${VOLT_FRONTEND_PORT:-8080}
+      Jwt__Key: "${VOLT_JWT_KEY:-}"
     ports:
-      - "5050:8080"
+      - "127.0.0.1:${VOLT_API_PORT:-5050}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -16,7 +17,7 @@ services:
     build:
       context: ./frontend
     ports:
-      - "8080:80"
+      - "127.0.0.1:${VOLT_FRONTEND_PORT:-8080}:80"
     depends_on:
       - backend
 
@@ -27,7 +28,7 @@ services:
       POSTGRES_USER: volt
       POSTGRES_PASSWORD: volt
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${VOLT_POSTGRES_PORT:-5432}:5432"
     volumes:
       - volt-postgres:/var/lib/postgresql/data
     healthcheck:

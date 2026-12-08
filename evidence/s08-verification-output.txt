@@ -1,0 +1,30 @@
+Command: bash scripts/verify.sh
+Run date: 2026-12-08
+Exit code: 0
+
+checked_commit=8dde57e4dbe48df3be8d697135423b8ccbcdd9fc
+source_state=working-tree
+9.0.308
+Docker Compose version v5.8.1
+PASS backend /health
+PASS frontend serves Volt and forwards /api to the backend
+CONTAINER                             REPOSITORY                          TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+volt-verify-eb5e444f8983-backend-1    volt-verify-eb5e444f8983-backend    latest              linux/arm64         263e4b842bda        365MB               45 seconds ago
+volt-verify-eb5e444f8983-frontend-1   volt-verify-eb5e444f8983-frontend   latest              linux/arm64         84894ceb92b1        76.1MB              59 seconds ago
+volt-verify-eb5e444f8983-postgres-1   postgres                            16-alpine           linux/arm64/v8      a0aa83bb6b60        426MB               19 hours ago
+PASS invalid fields and malformed JSON return HTTP 400 without creating a user
+PASS valid registration returns HTTP 201 and a public response
+PASS PostgreSQL stores a password hash without the plaintext
+PASS login with an incorrect password returns HTTP 401
+PASS correct password signs in and the token returns the expected profile
+PASS backend and PostgreSQL logs contain neither submitted passwords nor the stored hash
+PASS Swagger UI and OpenAPI document expose API routes and JWT Bearer authorization
+PASS anonymous workspace access is rejected
+PASS owner creates a workspace and secret
+PASS ungranted reader and unrelated user cannot read the secret
+PASS secret listing returns metadata only; detail request returns value and records the actual read
+PASS reader cannot modify, delete, or share; rejected changes preserve state
+PASS owner updates the secret and revocation immediately removes reader access
+PASS audit records actions without secret values and is owner-only
+PASS owner deletes a secret
+PASS S08 verification completed
