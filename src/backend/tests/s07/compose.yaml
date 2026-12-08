@@ -1,0 +1,8 @@
+services:
+  backend:
+    environment:
+      Jwt__Key: "${VOLT_S07_JWT_KEY:?The test runner must generate a key}"
+    ports: !override
+      - "127.0.0.1::8080"
+  postgres:
+    ports: !reset []

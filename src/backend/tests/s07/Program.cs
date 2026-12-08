@@ -1,0 +1,183 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+var baseCompose = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../compose.yaml"));
+var testCompose = Path.Combine(AppContext.BaseDirectory, "compose.yaml");
+var project = $"volt-s07-{Guid.NewGuid():N}";
+var jwtKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+try
+{
+    await ComposeAsync("up", "--build", "--detach", "backend");
+    await VerifyAsync();
+}
+finally
+{
+    await ComposeAsync("down", "--volumes");
+}
+
+async Task VerifyAsync()
+{
+    var address = (await ComposeAsync("port", "backend", "8080")).Trim();
+    using var client = new HttpClient { BaseAddress = new Uri($"http://{address}"), Timeout = TimeSpan.FromSeconds(5) };
+    await WaitForHealthAsync(client);
+    using (var swaggerUi = await client.GetAsync("/swagger/index.html"))
+    {
+        Assert(swaggerUi.StatusCode == HttpStatusCode.OK, "Swagger UI is unavailable");
+        Assert((await swaggerUi.Content.ReadAsStringAsync()).Contains("Swagger UI", StringComparison.OrdinalIgnoreCase), "Swagger UI page did not render");
+    }
+    using (var openApiResponse = await client.GetAsync("/swagger/v1/swagger.json"))
+    {
+        Assert(openApiResponse.StatusCode == HttpStatusCode.OK, "OpenAPI document is unavailable");
+        using var openApi = JsonDocument.Parse(await openApiResponse.Content.ReadAsStringAsync());
+        var root = openApi.RootElement;
+        Assert(root.GetProperty("paths").TryGetProperty("/api/workspaces", out _), "OpenAPI document is missing workspace routes");
+        Assert(root.GetProperty("components").GetProperty("securitySchemes").TryGetProperty("Bearer", out _), "OpenAPI document is missing JWT Bearer authentication");
+        var protectedOperation = root.GetProperty("paths").GetProperty("/api/workspaces").GetProperty("get");
+        Assert(protectedOperation.GetProperty("security").EnumerateArray().Any(item => item.TryGetProperty("Bearer", out _)), "Protected route is missing its Bearer requirement");
+        var publicOperation = root.GetProperty("paths").GetProperty("/api/auth/register").GetProperty("post");
+        Assert(!publicOperation.TryGetProperty("security", out _), "Public registration route must not be documented as requiring authentication");
+    }
+    Console.WriteLine("PASS Swagger UI and OpenAPI document expose API routes and JWT Bearer authorization");
+
+    using var anonymous = await SendAsync(HttpMethod.Post, "/api/workspaces", new { name = "Denied" }, expected: HttpStatusCode.Unauthorized);
+    Console.WriteLine("PASS anonymous workspace access is rejected");
+
+    var owner = await RegisterAsync("owner");
+    var reader = await RegisterAsync("reader");
+    var outsider = await RegisterAsync("outsider");
+    var workspace = await SendAsync(HttpMethod.Post, "/api/workspaces", new { name = "Team vault" }, owner.Token, HttpStatusCode.Created);
+    var workspaceId = workspace.RootElement.GetProperty("id").GetGuid();
+    var secret = await SendAsync(HttpMethod.Post, $"/api/workspaces/{workspaceId}/secrets",
+        new { name = "Deploy token", description = "CI access", value = "s06-test-secret-value" }, owner.Token, HttpStatusCode.Created);
+    var secretId = secret.RootElement.GetProperty("id").GetGuid();
+    var outsiderWorkspace = await SendAsync(HttpMethod.Post, "/api/workspaces", new { name = "Other team" }, outsider.Token, HttpStatusCode.Created);
+    var outsiderWorkspaceId = outsiderWorkspace.RootElement.GetProperty("id").GetGuid();
+    var outsiderSecret = await SendAsync(HttpMethod.Post, $"/api/workspaces/{outsiderWorkspaceId}/secrets",
+        new { name = "Private token", description = "", value = "other-workspace-value" }, outsider.Token, HttpStatusCode.Created);
+    var outsiderSecretId = outsiderSecret.RootElement.GetProperty("id").GetGuid();
+    Console.WriteLine("PASS owner creates a workspace and secret");
+
+    await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.NotFound);
+    await SendAsync(HttpMethod.Get, $"/api/secrets/{outsiderSecretId}", token: owner.Token, expected: HttpStatusCode.NotFound);
+    await SendAsync(HttpMethod.Put, $"/api/secrets/{outsiderSecretId}",
+        new { name = "Tampered", description = "", value = "tampered" }, owner.Token, HttpStatusCode.NotFound);
+    Console.WriteLine("PASS ungranted reader and unrelated user cannot read the secret");
+
+    var readerGrant = await SendAsync(HttpMethod.Post, $"/api/secrets/{secretId}/readers",
+        new { email = reader.Email }, owner.Token, HttpStatusCode.Created);
+    Assert(readerGrant.RootElement.GetProperty("userId").GetGuid() == reader.Id, "Grant returned the wrong reader");
+    var workspaces = await SendAsync(HttpMethod.Get, "/api/workspaces", token: reader.Token, expected: HttpStatusCode.OK);
+    Assert(workspaces.RootElement.EnumerateArray().Any(item => item.GetProperty("id").GetGuid() == workspaceId), "Shared workspace was not listed");
+    var sharedSecrets = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/secrets", token: reader.Token, expected: HttpStatusCode.OK);
+    Assert(sharedSecrets.RootElement.GetArrayLength() == 1, "Reader cannot list a granted secret");
+    Assert(!sharedSecrets.RootElement[0].TryGetProperty("value", out _), "Secret listing exposed the secret value");
+    var auditAfterList = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
+    Assert(!auditAfterList.RootElement.EnumerateArray().Any(item => item.GetProperty("action").GetString() == "secret.read"), "Listing metadata created a secret.read audit event");
+    var read = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.OK);
+    Assert(read.RootElement.GetProperty("value").GetString() == "s06-test-secret-value", "Reader did not get the expected value");
+    var auditAfterRead = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
+    Assert(auditAfterRead.RootElement.EnumerateArray().Any(item =>
+        item.GetProperty("action").GetString() == "secret.read" && item.GetProperty("actorId").GetGuid() == reader.Id && item.GetProperty("objectId").GetGuid() == secretId),
+        "Reading one secret did not create its matching audit event");
+    Console.WriteLine("PASS secret listing returns metadata only; detail request returns value and records the actual read");
+
+    await SendAsync(HttpMethod.Put, $"/api/secrets/{secretId}",
+        new { name = "Changed", description = "", value = "tampered" }, reader.Token, HttpStatusCode.Forbidden);
+    await SendAsync(HttpMethod.Delete, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.Forbidden);
+    await SendAsync(HttpMethod.Post, $"/api/secrets/{secretId}/readers",
+        new { email = outsider.Email }, reader.Token, HttpStatusCode.Forbidden);
+    await SendAsync(HttpMethod.Post, $"/api/workspaces/{workspaceId}/secrets",
+        new { name = "Denied", description = "", value = "nope" }, reader.Token, HttpStatusCode.Forbidden);
+    var unchanged = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: owner.Token, expected: HttpStatusCode.OK);
+    Assert(unchanged.RootElement.GetProperty("value").GetString() == "s06-test-secret-value", "Rejected changes altered the secret");
+    Console.WriteLine("PASS reader cannot modify, delete, or share; rejected changes preserve state");
+
+    var updated = await SendAsync(HttpMethod.Put, $"/api/secrets/{secretId}",
+        new { name = "Deploy token rotated", description = "Updated", value = "rotated-value" }, owner.Token, HttpStatusCode.OK);
+    Assert(updated.RootElement.GetProperty("value").GetString() == "rotated-value", "Owner update was not saved");
+    var readers = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}/readers", token: owner.Token, expected: HttpStatusCode.OK);
+    Assert(readers.RootElement.GetArrayLength() == 1, "Owner cannot inspect the grant list");
+    await SendAsync(HttpMethod.Delete, $"/api/secrets/{secretId}/readers/{reader.Id}", token: owner.Token, expected: HttpStatusCode.NoContent);
+    await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.NotFound);
+    Console.WriteLine("PASS owner updates the secret and revocation immediately removes reader access");
+
+    var audit = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
+    var actions = audit.RootElement.EnumerateArray().Select(item => item.GetProperty("action").GetString()).ToHashSet();
+    foreach (var action in new[] { "secret.created", "secret.read", "secret.updated", "access.granted", "access.revoked" })
+        Assert(actions.Contains(action), $"Audit event {action} is missing");
+    Assert(!audit.RootElement.GetRawText().Contains("rotated-value", StringComparison.Ordinal), "Audit log contains secret value");
+    await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: reader.Token, expected: HttpStatusCode.Forbidden);
+    Console.WriteLine("PASS audit records actions without secret values and is owner-only");
+
+    await SendAsync(HttpMethod.Delete, $"/api/secrets/{secretId}", token: owner.Token, expected: HttpStatusCode.NoContent);
+    var empty = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/secrets", token: owner.Token, expected: HttpStatusCode.OK);
+    Assert(empty.RootElement.GetArrayLength() == 0, "Owner deletion did not remove the secret");
+    Console.WriteLine("PASS owner deletes a secret");
+
+    async Task<(Guid Id, string Email, string Token)> RegisterAsync(string prefix)
+    {
+        var email = $"{prefix}-{Guid.NewGuid():N}@example.test";
+        var result = await SendAsync(HttpMethod.Post, "/api/auth/register",
+            new { email, displayName = prefix, password = "S07-test-password-2026" }, expected: HttpStatusCode.Created);
+        var token = result.RootElement.GetProperty("token").GetString()!;
+        var profile = await SendAsync(HttpMethod.Get, "/api/users/me", token: token);
+        return (profile.RootElement.GetProperty("id").GetGuid(), email, token);
+    }
+
+    async Task<JsonDocument> SendAsync(HttpMethod method, string path, object? body = null, string? token = null,
+        HttpStatusCode expected = HttpStatusCode.OK)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await client.SendAsync(request);
+        Assert(response.StatusCode == expected, $"{method} {path}: expected {(int)expected}, got {(int)response.StatusCode}");
+        var text = await response.Content.ReadAsStringAsync();
+        return JsonDocument.Parse(text.Length == 0 ? "null" : text);
+    }
+}
+
+async Task<string> ComposeAsync(params string[] args)
+{
+    var startInfo = new ProcessStartInfo("docker") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+    startInfo.Environment["VOLT_S07_JWT_KEY"] = jwtKey;
+    startInfo.Environment["COMPOSE_ANSI"] = "never";
+    startInfo.Environment["COMPOSE_PROGRESS"] = "plain";
+    string[] composeArgs = ["compose", "--ansi", "never", "--progress", "plain", "-p", project, "-f", baseCompose, "-f", testCompose];
+    foreach (var arg in composeArgs.Concat(args)) startInfo.ArgumentList.Add(arg);
+    using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start Docker Compose");
+    var stdout = process.StandardOutput.ReadToEndAsync();
+    var stderr = process.StandardError.ReadToEndAsync();
+    await process.WaitForExitAsync();
+    var output = await stdout;
+    var errors = await stderr;
+    Assert(process.ExitCode == 0, $"Docker Compose failed: {errors}");
+    return output;
+}
+
+static async Task WaitForHealthAsync(HttpClient client)
+{
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(75));
+    while (!deadline.IsCancellationRequested)
+    {
+        try
+        {
+            using var response = await client.GetAsync("/health", deadline.Token);
+            if (response.IsSuccessStatusCode) return;
+        }
+        catch (HttpRequestException) { }
+        catch (OperationCanceledException) when (!deadline.IsCancellationRequested) { }
+        await Task.Delay(TimeSpan.FromSeconds(1), deadline.Token);
+    }
+    throw new InvalidOperationException("Volt did not become healthy within 75 seconds");
+}
+
+static void Assert(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}
