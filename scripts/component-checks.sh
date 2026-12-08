@@ -21,7 +21,17 @@ fi
 trivy_image=aquasec/trivy:0.76.2
 syft_image=anchore/syft:v1.57.1
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/volt-component-input.XXXXXX")
-trap 'result=$?; printf "%s\n" "$result" > "$report_dir/exit_code"; rm -rf -- "$temp_dir"' EXIT
+
+cleanup() {
+    local result=$?
+    if ! rm -rf -- "$temp_dir" && (( result == 0 )); then
+        result=1
+    fi
+    printf '%s\n' "$result" > "$report_dir/exit_code"
+    exit "$result"
+}
+trap cleanup EXIT
+
 cache_dir=${VOLT_TRIVY_CACHE_DIR:-"$temp_dir/cache"}
 mkdir -p "$cache_dir" "$temp_dir/locks/backend" "$temp_dir/locks/frontend"
 cache_dir=$(cd "$cache_dir" && pwd)
@@ -39,11 +49,13 @@ cp src/frontend/package-lock.json "$temp_dir/locks/frontend/"
     docker run --rm "$syft_image" version
 } > "$report_dir/scanners.txt"
 
-docker run --rm -v "$cache_dir:/cache" "$trivy_image" --cache-dir /cache image --download-db-only
+# Files in the bind-mounted cache must remain writable by the CI runner.
+trivy_container=(docker run --rm --user "$(id -u):$(id -g)" -v "$cache_dir:/cache")
+"${trivy_container[@]}" "$trivy_image" --cache-dir /cache image --download-db-only
 cp "$cache_dir/db/metadata.json" "$report_dir/trivy-db.json"
 
 run_trivy() {
-    docker run --rm --network none -v "$cache_dir:/cache" -v "$temp_dir:/scan:ro" \
+    "${trivy_container[@]}" --network none -v "$temp_dir:/scan:ro" \
         "$trivy_image" --cache-dir /cache "$@"
 }
 
