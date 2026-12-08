@@ -1,0 +1,10 @@
+[
+  {
+    "RuleID": "volt-appsettings-signing-key",
+    "File": "src/backend/api/appsettings.json",
+    "StartLine": 8,
+    "EndLine": 8,
+    "Commit": "4eae0e3b9589679ddc4a98c37d9a9f14d5357e01",
+    "Fingerprint": "4eae0e3b9589679ddc4a98c37d9a9f14d5357e01:src/backend/api/appsettings.json:volt-appsettings-signing-key:8"
+  }
+]

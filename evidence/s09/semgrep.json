@@ -1,0 +1,124 @@
+{
+  "version": "1.175.0",
+  "results": [
+    {
+      "check_id": "volt-plaintext-secret-storage",
+      "path": "src/backend/api/Controllers/SecretsController.cs",
+      "start": {
+        "line": 44,
+        "col": 70,
+        "offset": 2292
+      },
+      "end": {
+        "line": 44,
+        "col": 91,
+        "offset": 2313
+      },
+      "extra": {
+        "message": "The supplied vault secret is assigned directly to the persisted Value field.",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "check_id": "volt-plaintext-secret-storage",
+      "path": "src/backend/api/Controllers/SecretsController.cs",
+      "start": {
+        "line": 74,
+        "col": 16,
+        "offset": 3983
+      },
+      "end": {
+        "line": 74,
+        "col": 37,
+        "offset": 4004
+      },
+      "extra": {
+        "message": "The supplied vault secret is assigned directly to the persisted Value field.",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "check_id": "volt-browser-token-persistence",
+      "path": "src/frontend/src/main.jsx",
+      "start": {
+        "line": 36,
+        "col": 7,
+        "offset": 1395
+      },
+      "end": {
+        "line": 36,
+        "col": 51,
+        "offset": 1439
+      },
+      "extra": {
+        "message": "JWT is persisted in browser localStorage. Review token exposure to same-origin JavaScript.",
+        "severity": "WARNING"
+      }
+    }
+  ],
+  "errors": [
+    {
+      "code": 3,
+      "level": "warn",
+      "type": [
+        "PartialParsing",
+        [
+          {
+            "path": "src/backend/api/Controllers/SecretsController.cs",
+            "start": {
+              "line": 14,
+              "col": 38,
+              "offset": 0
+            },
+            "end": {
+              "line": 14,
+              "col": 56,
+              "offset": 18
+            }
+          }
+        ]
+      ],
+      "path": "src/backend/api/Controllers/SecretsController.cs",
+      "spans": [
+        {
+          "file": "src/backend/api/Controllers/SecretsController.cs",
+          "start": {
+            "line": 14,
+            "col": 38,
+            "offset": 0
+          },
+          "end": {
+            "line": 14,
+            "col": 56,
+            "offset": 18
+          }
+        }
+      ]
+    }
+  ],
+  "scanned": [
+    "src/backend/api/Controllers/AuthController.cs",
+    "src/backend/api/Controllers/Contracts/AuthContracts.cs",
+    "src/backend/api/Controllers/Contracts/VaultContracts.cs",
+    "src/backend/api/Controllers/HealthController.cs",
+    "src/backend/api/Controllers/SecretsController.cs",
+    "src/backend/api/Controllers/UsersController.cs",
+    "src/backend/api/Controllers/WorkspacesController.cs",
+    "src/backend/api/Data/Entities/AuditEvent.cs",
+    "src/backend/api/Data/Entities/SecretGrant.cs",
+    "src/backend/api/Data/Entities/User.cs",
+    "src/backend/api/Data/Entities/VaultSecret.cs",
+    "src/backend/api/Data/Entities/Workspace.cs",
+    "src/backend/api/Data/IUserRepository.cs",
+    "src/backend/api/Data/UserRepository.cs",
+    "src/backend/api/Data/VoltDbContext.cs",
+    "src/backend/api/Migrations/202610050001_InitialUsers.cs",
+    "src/backend/api/Migrations/202612080001_AddVaultAndAccessControl.cs",
+    "src/backend/api/Migrations/VoltDbContextModelSnapshot.cs",
+    "src/backend/api/Program.cs",
+    "src/backend/api/Services/AuthService.cs",
+    "src/backend/api/Services/IAuthService.cs",
+    "src/backend/api/Swagger/AuthorizeOperationFilter.cs",
+    "src/frontend/src/main.jsx"
+  ]
+}

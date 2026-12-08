@@ -1,0 +1,24 @@
+rules:
+  - id: volt-browser-token-persistence
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: JWT is persisted in browser localStorage. Review token exposure to same-origin JavaScript.
+    pattern: localStorage.setItem($KEY, $RESPONSE.token)
+
+  - id: volt-plaintext-secret-storage
+    languages: [csharp]
+    severity: WARNING
+    message: The supplied vault secret is assigned directly to the persisted Value field.
+    paths:
+      include:
+        - '**/SecretsController.cs'
+    pattern-regex: '\bValue\s*=\s*request\.Value\b'
+
+  - id: volt-csharp-raw-sql
+    languages: [csharp]
+    severity: WARNING
+    message: Review whether the raw SQL argument is constant and whether user data is passed as parameters.
+    pattern-either:
+      - pattern: $RECEIVER.FromSqlRaw($SQL, ...)
+      - pattern: $RECEIVER.ExecuteSqlRaw($SQL, ...)
+      - pattern: $RECEIVER.ExecuteSqlRawAsync($SQL, ...)

@@ -10,6 +10,7 @@ namespace Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class SecretsController(VoltDbContext db) : ControllerBase
 {
     [HttpGet("api/workspaces/{workspaceId:guid}/secrets")]

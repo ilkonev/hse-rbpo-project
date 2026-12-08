@@ -1,0 +1,15 @@
+92dd4ae7bddf8a8046a539830398a5b1a0b4e1dd refs/codex/turn-diffs/captures/1796759919970/db3cd3fe-5cb8-4265-896c-73ea7431865f/base
+f1edbf0b95831addc50faf94d2efecbf245a77a0 refs/codex/turn-diffs/captures/1796763068096/173b5869-a15c-4a76-97b5-bb542bc1443f/base
+f1edbf0b95831addc50faf94d2efecbf245a77a0 refs/codex/turn-diffs/checkpoints/7ff7d7ebac7e94012c11a5dc0dded235/af609747da2439cf62006ae9fe9d20be/1796763016563/110afc68-c8d6-4129-9345-a92a8ea57564
+07a95b950a7119cf8455d5ce2287f2427f280802 refs/heads/ek3-development
+da19752a7a1561d038fad2e628241c4ba76aa902 refs/heads/main
+5c14b05c18675a03c386dc2673842415d0013845 refs/heads/s-06
+8dde57e4dbe48df3be8d697135423b8ccbcdd9fc refs/heads/s-07
+e21f41c91f5dad3cc53faadd1bcccb0d036c998d refs/heads/s-08
+c22e2fbaad7bce46d2e639bd904f71ce9b9a8806 refs/heads/s-09
+c22e2fbaad7bce46d2e639bd904f71ce9b9a8806 refs/remotes/origin/HEAD
+14afced657ee1c75adbe4e9790735828455293c1 refs/remotes/origin/feature/adding-config
+c22e2fbaad7bce46d2e639bd904f71ce9b9a8806 refs/remotes/origin/main
+5c14b05c18675a03c386dc2673842415d0013845 refs/remotes/origin/s-06
+8dde57e4dbe48df3be8d697135423b8ccbcdd9fc refs/remotes/origin/s-07
+e21f41c91f5dad3cc53faadd1bcccb0d036c998d refs/remotes/origin/s-08

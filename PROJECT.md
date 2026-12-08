@@ -18,7 +18,7 @@
 
 **Вклад участников:** [Вклад участников](contributions.md)
 
-**Проверки:** [S06](evidence/s06-volt.md), [S07](evidence/s07-access-control.md), [S08](evidence/s08-verification.md).
+**Проверки:** [S06](evidence/s06-volt.md), [S07](evidence/s07-access-control.md), [S08](evidence/s08-verification.md), [S09](evidence/s09-security.md). [Реестр находок и решений](findings-register.md).
 
 ## 1. Назначение
 
