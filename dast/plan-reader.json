@@ -1,0 +1,10 @@
+{
+  "name": "reader",
+  "requests": [
+    { "method": "GET", "path": "/api/workspaces", "expected": 200 },
+    { "method": "GET", "path": "/api/secrets/{secretId}", "expected": 200 },
+    { "method": "GET", "path": "/api/workspaces/{workspaceId}/audit", "expected": 403 },
+    { "method": "PUT", "path": "/api/secrets/{secretId}", "expected": 403, "body": { "name": "Denied", "description": "DAST check", "value": "dast-denied-change" } },
+    { "method": "POST", "path": "/api/secrets/{secretId}/readers", "expected": 403, "body": { "email": "{outsiderEmail}" } }
+  ]
+}
