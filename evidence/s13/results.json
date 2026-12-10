@@ -1,0 +1,571 @@
+{
+  "run_date": "2026-12-10",
+  "component_scans": {
+    "trivy_version": "0.76.2",
+    "syft_version": "1.57.1",
+    "trivy_db": {
+      "Version": 2,
+      "NextUpdate": "2026-12-11T13:11:34.736251513Z",
+      "UpdatedAt": "2026-12-10T13:11:34.736251804Z",
+      "DownloadedAt": "2026-12-10T19:34:44.405216805Z"
+    },
+    "dependency_targets": [
+      {
+        "target": "backend/packages.lock.json",
+        "type": "nuget",
+        "packages": 53,
+        "advisories": 0
+      },
+      {
+        "target": "frontend/package-lock.json",
+        "type": "npm",
+        "packages": 46,
+        "advisories": 0
+      }
+    ],
+    "before": {
+      "backend": {
+        "docker_image_id": "sha256:6f4a55ae7a0531c8debf4ac35140c0619b105ff9fe2b8a7b82c7d376fc052856",
+        "platform": "linux/arm64",
+        "trivy_image_config_id": "sha256:769d82181c722f5c846c1ec30ae172fddc9fb783daaf7cbc44c33c0a135afd6d",
+        "cyclonedx_version": "1.7",
+        "library_count_in_sbom": 125,
+        "glibc_packages_in_sbom": [
+          {
+            "name": "libc-bin",
+            "version": "2.39-0ubuntu8.9"
+          },
+          {
+            "name": "libc6",
+            "version": "2.39-0ubuntu8.9"
+          }
+        ],
+        "confirmed_scan_scope": [
+          {
+            "target": "/scan/backend.tar (ubuntu 24.04)",
+            "type": "ubuntu",
+            "packages": 97
+          },
+          {
+            "target": "app/Volt.Api.deps.json",
+            "type": "dotnet-core",
+            "packages": 24
+          },
+          {
+            "target": "usr/share/dotnet/shared/Microsoft.AspNetCore.App/8.0.34/Microsoft.AspNetCore.App.deps.json",
+            "type": "dotnet-core",
+            "packages": 1
+          },
+          {
+            "target": "usr/share/dotnet/shared/Microsoft.NETCore.App/8.0.34/Microsoft.NETCore.App.deps.json",
+            "type": "dotnet-core",
+            "packages": 1
+          }
+        ],
+        "counts_by_severity": {
+          "MEDIUM": 81,
+          "LOW": 6,
+          "HIGH": 2
+        },
+        "glibc_advisory": [
+          {
+            "VulnerabilityID": "CVE-2026-136270",
+            "PkgName": "libc-bin",
+            "InstalledVersion": "2.39-0ubuntu8.9",
+            "FixedVersion": "2.39-0ubuntu8.13",
+            "Severity": "HIGH"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-136270",
+            "PkgName": "libc6",
+            "InstalledVersion": "2.39-0ubuntu8.9",
+            "FixedVersion": "2.39-0ubuntu8.13",
+            "Severity": "HIGH"
+          }
+        ]
+      },
+      "frontend": {
+        "docker_image_id": "sha256:02cef331d55fe39693a4824eac80f454e0e39387754ded67625c3a5a9ed33557",
+        "platform": "linux/arm64",
+        "trivy_image_config_id": "sha256:d4949a080f52f5f54fb435f865136379eb76a76b9f65b0b6243d9cb35be41a5a",
+        "cyclonedx_version": "1.7",
+        "library_count_in_sbom": 71,
+        "glibc_packages_in_sbom": [],
+        "confirmed_scan_scope": [
+          {
+            "target": "/scan/frontend.tar (alpine 3.24.4)",
+            "type": "alpine",
+            "packages": 71
+          }
+        ],
+        "counts_by_severity": {},
+        "glibc_advisory": []
+      }
+    },
+    "after": {
+      "backend": {
+        "docker_image_id": "sha256:d989927f6aeaeebc0586736eae780c1e430d0b12a1f6fb885bde0fd1f68fb9af",
+        "platform": "linux/arm64",
+        "trivy_image_config_id": "sha256:cba282f3bc73fcf627d6b7eee3900b469280b8c5a7f35e47879d8cd9f1633103",
+        "cyclonedx_version": "1.7",
+        "library_count_in_sbom": 125,
+        "glibc_packages_in_sbom": [
+          {
+            "name": "libc-bin",
+            "version": "2.39-0ubuntu8.13"
+          },
+          {
+            "name": "libc6",
+            "version": "2.39-0ubuntu8.13"
+          }
+        ],
+        "confirmed_scan_scope": [
+          {
+            "target": "/scan/backend.tar (ubuntu 24.04)",
+            "type": "ubuntu",
+            "packages": 97
+          },
+          {
+            "target": "app/Volt.Api.deps.json",
+            "type": "dotnet-core",
+            "packages": 24
+          },
+          {
+            "target": "usr/share/dotnet/shared/Microsoft.AspNetCore.App/8.0.34/Microsoft.AspNetCore.App.deps.json",
+            "type": "dotnet-core",
+            "packages": 1
+          },
+          {
+            "target": "usr/share/dotnet/shared/Microsoft.NETCore.App/8.0.34/Microsoft.NETCore.App.deps.json",
+            "type": "dotnet-core",
+            "packages": 1
+          }
+        ],
+        "counts_by_severity": {
+          "MEDIUM": 59,
+          "LOW": 6
+        },
+        "glibc_advisory": []
+      },
+      "frontend": {
+        "docker_image_id": "sha256:c023da6be4de1d3eec5b30ee4910c9554a3a85359cd85600841ef57e95992d70",
+        "platform": "linux/arm64",
+        "trivy_image_config_id": "sha256:0282b07ee457bd5cb8c137e7adfb9f3cf82309dbcaef28c5b34370870e1052a4",
+        "cyclonedx_version": "1.7",
+        "library_count_in_sbom": 71,
+        "glibc_packages_in_sbom": [],
+        "confirmed_scan_scope": [
+          {
+            "target": "/scan/frontend.tar (alpine 3.24.4)",
+            "type": "alpine",
+            "packages": 71
+          }
+        ],
+        "counts_by_severity": {},
+        "glibc_advisory": []
+      }
+    }
+  },
+  "dast": {
+    "run": {
+      "checked_commit": "06edc6152aa475982b54df8bd945d6688247586a",
+      "source_state": "working-tree",
+      "targets": [
+        "http://backend:8080",
+        "http://frontend:80"
+      ],
+      "scope": "dast/scan-scope.md",
+      "passes": [
+        "anonymous",
+        "owner",
+        "reader"
+      ],
+      "backend_image": "sha256:d989927f6aeaeebc0586736eae780c1e430d0b12a1f6fb885bde0fd1f68fb9af",
+      "frontend_image": "sha256:c023da6be4de1d3eec5b30ee4910c9554a3a85359cd85600841ef57e95992d70",
+      "postgres_image": "sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf",
+      "zap_image_ref": "zaproxy/zap-stable:2.16.0@sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+      "zap_version": "2.16.0"
+    },
+    "inputs": [
+      {
+        "path": "scripts/dast-checks.sh",
+        "sha256": "69bdb8cb04ee8e905f3f024af69077a9fa211306fd3fd57969a369199b01bdc1"
+      },
+      {
+        "path": "dast/plan-anon.json",
+        "sha256": "d5e11120f51e2b973c17a25b9756b768fd61e7bc40158677d1c13a15ba648669"
+      },
+      {
+        "path": "dast/plan-owner.json",
+        "sha256": "6075dad8984103dd5deb5f87173f6ff2eac86b5cdd11bc53b9a1d82598fb07b9"
+      },
+      {
+        "path": "dast/plan-reader.json",
+        "sha256": "3423d003c624f1b71f8af3123da0885128f1ae37efc53781a3a6c81f81b84432"
+      },
+      {
+        "path": "src/compose.yaml",
+        "sha256": "aae8d9d27da8383c799c914918c9a53a04569f946c8348fbf6779148578eae81"
+      },
+      {
+        "path": "src/backend/Dockerfile",
+        "sha256": "dcf47d97a61e54934e754e3da78f194708463439d7f5cd2d42627c1c73db5109"
+      },
+      {
+        "path": "src/backend/api/Program.cs",
+        "sha256": "853c702fa646650050344e3b4ed0b73f79cd7060d955c3466f1b6d8efb8455d3"
+      },
+      {
+        "path": "src/frontend/Dockerfile",
+        "sha256": "768d71950ed7d28a6eaec0f1b59486e49c3da5f868d5d66c2555ec8d84cb3bef"
+      },
+      {
+        "path": "src/frontend/nginx.conf",
+        "sha256": "5e20248386e0b72db1e503eb0e14ef910f8ec542eaf0a030cc869fd34880f521"
+      }
+    ],
+    "http_observations": [
+      {
+        "phase": "anonymous",
+        "service": "frontend",
+        "method": "GET",
+        "path": "/",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "anonymous",
+        "service": "frontend",
+        "method": "GET",
+        "path": "/api/users/me",
+        "expected": 401,
+        "actual": 401,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "anonymous",
+        "service": "backend",
+        "method": "GET",
+        "path": "/health",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "anonymous",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/workspaces",
+        "expected": 401,
+        "actual": 401,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "anonymous",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/secrets/29498edf-df07-4f55-b0e5-00873d17b6c0",
+        "expected": 401,
+        "actual": 401,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "anonymous",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/workspaces/76ae1be2-0891-4633-a4d4-26d81523b8cc/audit",
+        "expected": 401,
+        "actual": 401,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "owner",
+        "service": "frontend",
+        "method": "GET",
+        "path": "/api/users/me",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": true,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "owner",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/workspaces",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "owner",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/workspaces/76ae1be2-0891-4633-a4d4-26d81523b8cc/secrets",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": true
+      },
+      {
+        "phase": "owner",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/secrets/29498edf-df07-4f55-b0e5-00873d17b6c0",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": true,
+        "no_store": true
+      },
+      {
+        "phase": "owner",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/secrets/29498edf-df07-4f55-b0e5-00873d17b6c0/readers",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": true
+      },
+      {
+        "phase": "owner",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/workspaces/76ae1be2-0891-4633-a4d4-26d81523b8cc/audit",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": true
+      },
+      {
+        "phase": "reader",
+        "service": "frontend",
+        "method": "GET",
+        "path": "/api/users/me",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": true,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "reader",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/workspaces",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": false
+      },
+      {
+        "phase": "reader",
+        "service": "frontend",
+        "method": "GET",
+        "path": "/api/secrets/29498edf-df07-4f55-b0e5-00873d17b6c0",
+        "expected": 200,
+        "actual": 200,
+        "identity_verified": false,
+        "fixture_value_verified": true,
+        "no_store": true
+      },
+      {
+        "phase": "reader",
+        "service": "backend",
+        "method": "GET",
+        "path": "/api/workspaces/76ae1be2-0891-4633-a4d4-26d81523b8cc/audit",
+        "expected": 403,
+        "actual": 403,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": true
+      },
+      {
+        "phase": "reader",
+        "service": "backend",
+        "method": "PUT",
+        "path": "/api/secrets/29498edf-df07-4f55-b0e5-00873d17b6c0",
+        "expected": 403,
+        "actual": 403,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": true
+      },
+      {
+        "phase": "reader",
+        "service": "backend",
+        "method": "POST",
+        "path": "/api/secrets/29498edf-df07-4f55-b0e5-00873d17b6c0/readers",
+        "expected": 403,
+        "actual": 403,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": true
+      },
+      {
+        "phase": "reader",
+        "service": "frontend",
+        "method": "GET",
+        "path": "/api/secrets/29498edf-df07-4f55-b0e5-00873d17b6c0",
+        "expected": 404,
+        "actual": 404,
+        "identity_verified": false,
+        "fixture_value_verified": false,
+        "no_store": true
+      }
+    ],
+    "alerts": {
+      "anonymous": [
+        {
+          "pluginId": "10109",
+          "alertRef": "10109",
+          "name": "Modern Web Application",
+          "risk": "Informational",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/"
+        }
+      ],
+      "owner": [],
+      "reader": []
+    },
+    "storage_boundary": {
+      "synthetic_fixture": true,
+      "component_image_ids_matched": true,
+      "published_ports_loopback_only": true,
+      "reader_get_after_revoke": 404,
+      "marker_in_plaintext_dump": true
+    }
+  },
+  "static_checks": {
+    "semgrep_version": "1.175.0",
+    "semgrep_findings": [
+      {
+        "check_id": "volt-plaintext-secret-storage",
+        "path": "src/backend/api/Controllers/SecretsController.cs",
+        "start": {
+          "line": 44,
+          "col": 70,
+          "offset": 2292
+        },
+        "end": {
+          "line": 44,
+          "col": 91,
+          "offset": 2313
+        },
+        "extra": {
+          "message": "The supplied vault secret is assigned directly to the persisted Value field.",
+          "severity": "WARNING"
+        }
+      },
+      {
+        "check_id": "volt-plaintext-secret-storage",
+        "path": "src/backend/api/Controllers/SecretsController.cs",
+        "start": {
+          "line": 74,
+          "col": 16,
+          "offset": 3983
+        },
+        "end": {
+          "line": 74,
+          "col": 37,
+          "offset": 4004
+        },
+        "extra": {
+          "message": "The supplied vault secret is assigned directly to the persisted Value field.",
+          "severity": "WARNING"
+        }
+      },
+      {
+        "check_id": "volt-browser-token-persistence",
+        "path": "src/frontend/src/main.jsx",
+        "start": {
+          "line": 36,
+          "col": 7,
+          "offset": 1395
+        },
+        "end": {
+          "line": 36,
+          "col": 51,
+          "offset": 1439
+        },
+        "extra": {
+          "message": "JWT is persisted in browser localStorage. Review token exposure to same-origin JavaScript.",
+          "severity": "WARNING"
+        }
+      }
+    ],
+    "parser_warnings": [
+      {
+        "code": 3,
+        "level": "warn",
+        "type": [
+          "PartialParsing",
+          [
+            {
+              "path": "src/backend/api/Controllers/SecretsController.cs",
+              "start": {
+                "line": 14,
+                "col": 38,
+                "offset": 0
+              },
+              "end": {
+                "line": 14,
+                "col": 56,
+                "offset": 18
+              }
+            }
+          ]
+        ],
+        "path": "src/backend/api/Controllers/SecretsController.cs",
+        "spans": [
+          {
+            "file": "src/backend/api/Controllers/SecretsController.cs",
+            "start": {
+              "line": 14,
+              "col": 38,
+              "offset": 0
+            },
+            "end": {
+              "line": 14,
+              "col": 56,
+              "offset": 18
+            }
+          }
+        ]
+      }
+    ],
+    "gitleaks_tree": [],
+    "gitleaks_history": [
+      {
+        "RuleID": "volt-appsettings-signing-key",
+        "File": "src/backend/api/appsettings.json",
+        "StartLine": 8,
+        "EndLine": 8,
+        "Commit": "4eae0e3b9589679ddc4a98c37d9a9f14d5357e01",
+        "Fingerprint": "4eae0e3b9589679ddc4a98c37d9a9f14d5357e01:src/backend/api/appsettings.json:volt-appsettings-signing-key:8"
+      }
+    ]
+  }
+}

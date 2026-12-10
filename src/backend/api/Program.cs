@@ -37,6 +37,7 @@ builder.Services.AddSwaggerGen(options =>
     options.OperationFilter<AuthorizeOperationFilter>();
 });
 builder.Services.AddDbContext<VoltDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddSingleton(new SecretValueProtector(builder.Configuration["Secrets:EncryptionKey"]));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<User>, Microsoft.AspNetCore.Identity.PasswordHasher<User>>();
@@ -80,7 +81,12 @@ app.UseExceptionHandler(errorApplication => errorApplication.Run(async context =
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<VoltDbContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<VoltDbContext>();
+    await db.Database.MigrateAsync();
+    var protector = scope.ServiceProvider.GetRequiredService<SecretValueProtector>();
+    var legacySecrets = await db.Secrets.Where(item => !item.Value.StartsWith("voltenc:v1:")).ToListAsync();
+    foreach (var secret in legacySecrets) secret.Value = protector.Protect(secret.Value);
+    if (legacySecrets.Count > 0) await db.SaveChangesAsync();
 }
 
 app.UseCors("frontend");

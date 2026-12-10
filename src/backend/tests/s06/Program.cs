@@ -10,6 +10,7 @@ var baseCompose = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../..
 var testCompose = Path.Combine(AppContext.BaseDirectory, "compose.yaml");
 var project = $"volt-s06-{Guid.NewGuid():N}";
 var jwtKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+var encryptionKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
 try
 {
@@ -119,6 +120,7 @@ async Task<string> ComposeAsync(params string[] args)
         UseShellExecute = false
     };
     startInfo.Environment["VOLT_S06_JWT_KEY"] = jwtKey;
+    startInfo.Environment["VOLT_SECRET_ENCRYPTION_KEY"] = encryptionKey;
     startInfo.Environment["COMPOSE_ANSI"] = "never";
     startInfo.Environment["COMPOSE_PROGRESS"] = "plain";
     // Compose runs with redirected output, so its progress renderer must not use a terminal.

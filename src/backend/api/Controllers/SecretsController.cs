@@ -11,7 +11,7 @@ namespace Api.Controllers;
 [ApiController]
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class SecretsController(VoltDbContext db) : ControllerBase
+public sealed class SecretsController(VoltDbContext db, Api.Services.SecretValueProtector protector) : ControllerBase
 {
     [HttpGet("api/workspaces/{workspaceId:guid}/secrets")]
     public async Task<IActionResult> List(Guid workspaceId, CancellationToken cancellationToken)
@@ -41,7 +41,7 @@ public sealed class SecretsController(VoltDbContext db) : ControllerBase
         var secret = new VaultSecret
         {
             WorkspaceId = workspace.Id, Workspace = workspace, Name = request.Name.Trim(),
-            Description = NormalizeDescription(request.Description), Value = request.Value
+            Description = NormalizeDescription(request.Description), Value = protector.Protect(request.Value)
         };
         db.Secrets.Add(secret);
         AddAudit(workspace, actor, "secret.created", secret.Id);
@@ -71,7 +71,7 @@ public sealed class SecretsController(VoltDbContext db) : ControllerBase
             return await HasGrantAsync(secret.Id, userId, cancellationToken) ? Forbid() : NotFound();
         secret.Name = request.Name.Trim();
         secret.Description = NormalizeDescription(request.Description);
-        secret.Value = request.Value;
+        secret.Value = protector.Protect(request.Value);
         secret.UpdatedAt = DateTimeOffset.UtcNow;
         AddAudit(secret.Workspace, await db.Users.SingleAsync(item => item.Id == userId, cancellationToken), "secret.updated", secret.Id);
         await db.SaveChangesAsync(cancellationToken);
@@ -165,5 +165,5 @@ public sealed class SecretsController(VoltDbContext db) : ControllerBase
 
     private bool TryGetUserId(out Guid userId) => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
     private static string? NormalizeDescription(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    private static SecretResponse ToResponse(VaultSecret item) => new(item.Id, item.WorkspaceId, item.Name, item.Description, item.Value, item.CreatedAt, item.UpdatedAt);
+    private SecretResponse ToResponse(VaultSecret item) => new(item.Id, item.WorkspaceId, item.Name, item.Description, protector.Unprotect(item.Value), item.CreatedAt, item.UpdatedAt);
 }
