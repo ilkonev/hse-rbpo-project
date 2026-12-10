@@ -21,6 +21,8 @@ fi
 verify_stand() (
     export VOLT_JWT_KEY
     VOLT_JWT_KEY=$(openssl rand -hex 32)
+    export VOLT_SECRET_ENCRYPTION_KEY
+    VOLT_SECRET_ENCRYPTION_KEY=$(openssl rand -base64 32)
     export VOLT_API_PORT=0 VOLT_FRONTEND_PORT=0 VOLT_POSTGRES_PORT=0
     export COMPOSE_ANSI=never COMPOSE_PROGRESS=plain
     local project_id

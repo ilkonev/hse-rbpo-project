@@ -9,6 +9,7 @@ var baseCompose = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../..
 var testCompose = Path.Combine(AppContext.BaseDirectory, "compose.yaml");
 var project = $"volt-s07-{Guid.NewGuid():N}";
 var jwtKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+var encryptionKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
 try
 {
@@ -23,7 +24,7 @@ finally
 async Task VerifyAsync()
 {
     var address = (await ComposeAsync("port", "backend", "8080")).Trim();
-    using var client = new HttpClient { BaseAddress = new Uri($"http://{address}"), Timeout = TimeSpan.FromSeconds(5) };
+    var client = new HttpClient { BaseAddress = new Uri($"http://{address}"), Timeout = TimeSpan.FromSeconds(5) };
     await WaitForHealthAsync(client);
     using (var swaggerUi = await client.GetAsync("/swagger/index.html"))
     {
@@ -56,6 +57,24 @@ async Task VerifyAsync()
         new { name = "Deploy token", description = "CI access", value = "s06-test-secret-value" }, owner.Token,
         HttpStatusCode.Created, expectNoStore: true);
     var secretId = secret.RootElement.GetProperty("id").GetGuid();
+    var storedValue = await ComposeAsync("exec", "-T", "postgres", "psql", "-v", "ON_ERROR_STOP=1", "-U", "volt", "-d", "volt", "-Atc", "SELECT \"Value\" FROM secrets LIMIT 1");
+    Assert(storedValue.StartsWith("voltenc:v1:", StringComparison.Ordinal)
+        && !storedValue.Contains("s06-test-secret-value", StringComparison.Ordinal), "PostgreSQL stored the secret value in plaintext");
+    Console.WriteLine("PASS PostgreSQL stores the secret encrypted with a key supplied outside the database");
+    await ComposeAsync("exec", "-T", "postgres", "psql", "-v", "ON_ERROR_STOP=1", "-U", "volt", "-d", "volt", "-Atc",
+        "UPDATE secrets SET \"Value\"='s06-test-secret-value' WHERE \"Id\"=(SELECT \"Id\" FROM secrets LIMIT 1)");
+    await ComposeAsync("restart", "backend");
+    client.Dispose();
+    address = (await ComposeAsync("port", "backend", "8080")).Trim();
+    client = new HttpClient { BaseAddress = new Uri($"http://{address}"), Timeout = TimeSpan.FromSeconds(5) };
+    await WaitForHealthAsync(client);
+    storedValue = await ComposeAsync("exec", "-T", "postgres", "psql", "-v", "ON_ERROR_STOP=1", "-U", "volt", "-d", "volt", "-Atc", "SELECT \"Value\" FROM secrets LIMIT 1");
+    Assert(storedValue.StartsWith("voltenc:v1:", StringComparison.Ordinal)
+        && !storedValue.Contains("s06-test-secret-value", StringComparison.Ordinal), "Application startup did not encrypt an existing plaintext row");
+    var migratedSecret = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: owner.Token);
+    Assert(migratedSecret.RootElement.GetProperty("value").GetString() == "s06-test-secret-value",
+        "Migrating an existing row made its secret unreadable");
+    Console.WriteLine("PASS startup migration encrypts an existing plaintext row without changing its API value");
     var outsiderWorkspace = await SendAsync(HttpMethod.Post, "/api/workspaces", new { name = "Other team" }, outsider.Token, HttpStatusCode.Created);
     var outsiderWorkspaceId = outsiderWorkspace.RootElement.GetProperty("id").GetGuid();
     var outsiderSecret = await SendAsync(HttpMethod.Post, $"/api/workspaces/{outsiderWorkspaceId}/secrets",
@@ -87,11 +106,14 @@ async Task VerifyAsync()
     Assert(readerGrant.RootElement.GetProperty("userId").GetGuid() == reader.Id, "Grant returned the wrong reader");
     var workspaces = await SendAsync(HttpMethod.Get, "/api/workspaces", token: reader.Token, expected: HttpStatusCode.OK);
     Assert(workspaces.RootElement.EnumerateArray().Any(item => item.GetProperty("id").GetGuid() == workspaceId), "Shared workspace was not listed");
+    var auditBeforeList = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
+    var readsBeforeList = auditBeforeList.RootElement.EnumerateArray().Count(item => item.GetProperty("action").GetString() == "secret.read");
     var sharedSecrets = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/secrets", token: reader.Token, expected: HttpStatusCode.OK);
     Assert(sharedSecrets.RootElement.GetArrayLength() == 1, "Reader cannot list a granted secret");
     Assert(!sharedSecrets.RootElement[0].TryGetProperty("value", out _), "Secret listing exposed the secret value");
     var auditAfterList = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
-    Assert(!auditAfterList.RootElement.EnumerateArray().Any(item => item.GetProperty("action").GetString() == "secret.read"), "Listing metadata created a secret.read audit event");
+    var readsAfterList = auditAfterList.RootElement.EnumerateArray().Count(item => item.GetProperty("action").GetString() == "secret.read");
+    Assert(readsAfterList == readsBeforeList, "Listing metadata created a secret.read audit event");
     var read = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token,
         expected: HttpStatusCode.OK, expectNoStore: true);
     Assert(read.RootElement.GetProperty("value").GetString() == "s06-test-secret-value", "Reader did not get the expected value");
@@ -145,6 +167,7 @@ async Task VerifyAsync()
     foreach (var value in new[] { "s06-test-secret-value", "rotated-value", "S07-test-password-2026" })
         Assert(!audit.RootElement.GetRawText().Contains(value, StringComparison.Ordinal), "Audit log contains sensitive fixture data");
     Console.WriteLine("PASS owner-only audit records all six actions without fixture secrets or password");
+    client.Dispose();
 
     async Task<(Guid Id, string Email, string Token)> RegisterAsync(string prefix)
     {
@@ -175,6 +198,7 @@ async Task<string> ComposeAsync(params string[] args)
 {
     var startInfo = new ProcessStartInfo("docker") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
     startInfo.Environment["VOLT_S07_JWT_KEY"] = jwtKey;
+    startInfo.Environment["VOLT_SECRET_ENCRYPTION_KEY"] = encryptionKey;
     startInfo.Environment["COMPOSE_ANSI"] = "never";
     startInfo.Environment["COMPOSE_PROGRESS"] = "plain";
     string[] composeArgs = ["compose", "--ansi", "never", "--progress", "plain", "-p", project, "-f", baseCompose, "-f", testCompose];
@@ -201,7 +225,8 @@ static async Task WaitForHealthAsync(HttpClient client)
         }
         catch (HttpRequestException) { }
         catch (OperationCanceledException) when (!deadline.IsCancellationRequested) { }
-        await Task.Delay(TimeSpan.FromSeconds(1), deadline.Token);
+        try { await Task.Delay(TimeSpan.FromSeconds(1), deadline.Token); }
+        catch (OperationCanceledException) { break; }
     }
     throw new InvalidOperationException("Volt did not become healthy within 75 seconds");
 }

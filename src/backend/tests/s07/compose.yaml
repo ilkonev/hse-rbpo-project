@@ -2,6 +2,7 @@ services:
   backend:
     environment:
       Jwt__Key: "${VOLT_S07_JWT_KEY:?The test runner must generate a key}"
+      Secrets__EncryptionKey: "${VOLT_SECRET_ENCRYPTION_KEY:?The test runner must generate an encryption key}"
     ports: !override
       - "127.0.0.1::8080"
   postgres:

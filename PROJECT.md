@@ -18,10 +18,6 @@
 
 **Вклад участников:** [Вклад участников](contributions.md)
 
-**Проверки:** [S06](evidence/s06-volt.md), [S07](evidence/s07-access-control.md), [S08](evidence/s08-verification.md), [S09](evidence/s09-security.md), [S11](evidence/s11-components.md), [S12 DAST](evidence/s12-dast.md). [Реестр находок и решений](findings-register.md).
-
-**Выпуск ЕК3:** [Индекс свидетельств](evidence-index.md) · [Решение S13](release-decision.md).
-
 ## 1. Назначение
 
 Volt — веб-сервис для безопасного хранения и совместного использования рабочих секретов: паролей, API-ключей и токенов. Владелец рабочего пространства создаёт секреты и управляет доступом коллег к ним; пользователи получают только разрешённые им данные. Продукт хранит сведения о секретах, правах доступа и действиях пользователей, а также позволяет отзывать выданные права.
@@ -134,22 +130,18 @@ Volt — веб-сервис для безопасного хранения и �
 
 ## 10. Локальный запуск и проверка
 
-Запускайте команды из корня репозитория в Bash. Для приложения нужны Docker Engine с Linux-контейнерами, Compose v2 и OpenSSL.
+**Требования:** Docker Desktop с Compose v2. Для разработки frontend без контейнера нужен Node.js, версия которого совместима с `src/frontend/package.json`.
+
+**Запуск всего приложения** из корня репозитория:
 
 ```sh
-VOLT_JWT_KEY="$(openssl rand -hex 32)" docker compose -f src/compose.yaml up --build
+export VOLT_JWT_KEY="$(openssl rand -hex 32)"
+export VOLT_SECRET_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+docker compose -f src/compose.yaml up --build
 ```
 
-- Интерфейс — `http://localhost:8080`.
-- API — `http://localhost:5050`. Запрос `GET /health` возвращает HTTP 200 и `{"status":"ok","service":"volt-api"}`.
-- Swagger UI в среде разработки — `http://localhost:5050/swagger`. API использует JWT Bearer.
+Сохраните `VOLT_SECRET_ENCRYPTION_KEY` в надёжном хранилище вне репозитория и передавайте то же значение при каждом запуске с существующей базой. Потеря ключа сделает сохранённые значения недоступными. При первом запуске API переводит старые значения из локальной базы в зашифрованный формат; ранее созданные резервные копии нужно отдельно удалить или защитить.
 
-Используйте учебные данные. Для остановки нажмите Ctrl+C и выполните `docker compose -f src/compose.yaml down`. При новом ключе подписи потребуется войти заново. Для запуска API напрямую передайте ключ в `Jwt__Key`.
+Интерфейс доступен на `http://localhost:8080`, API — на `http://localhost:5050`, Swagger UI — на `http://localhost:5050/swagger`, OpenAPI JSON — на `http://localhost:5050/swagger/v1/swagger.json`, проверка готовности API — `http://localhost:5050/health`. Swagger включён в среде `Development`; в нём можно авторизовать защищённые маршруты через JWT Bearer. PostgreSQL поднимается Compose. Используйте только тестовые данные.
 
-Для сборки и проверок S06/S07 дополнительно нужны .NET SDK 9, Git и curl. Compose должен поддерживать `!override` (v2.24.4 или новее).
-
-```sh
-bash scripts/verify.sh
-```
-
-Команда собирает образы, проверяет HTTP-ответы API и frontend, запускает тесты с отдельными временными БД и печатает путь к отчёту. Ожидаемый итог — `PASS S08 verification completed`. В GitHub Actions те же шаги выполняет [Volt verification](.github/workflows/verification.yml).
+Для остановки основного стенда нажмите `Ctrl+C`, затем выполните `docker compose -f src/compose.yaml down`. Это подтверждает запуск и отдельные свойства безопасности; это не доказывает покрытие всех требований проекта.

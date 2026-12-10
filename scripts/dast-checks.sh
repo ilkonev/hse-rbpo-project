@@ -36,6 +36,7 @@ rm -f -- "$report_dir/http-observations.json"
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/volt-dast-input.XXXXXX")
 project="volt-dast-$(openssl rand -hex 6)"
 jwt_key=$(openssl rand -hex 32)
+encryption_key=$(openssl rand -base64 32)
 zap_key=$(openssl rand -hex 24)
 compose=(docker compose --ansi never --progress plain -p "$project" -f src/compose.yaml)
 network="${project}_default"
@@ -61,7 +62,7 @@ if ! docker image inspect "$zap_image" >/dev/null 2>&1; then
     docker pull "$zap_image"
 fi
 
-export VOLT_JWT_KEY="$jwt_key" VOLT_API_PORT=0 VOLT_FRONTEND_PORT=0 VOLT_POSTGRES_PORT=0 COMPOSE_ANSI=never COMPOSE_PROGRESS=plain
+export VOLT_JWT_KEY="$jwt_key" VOLT_SECRET_ENCRYPTION_KEY="$encryption_key" VOLT_API_PORT=0 VOLT_FRONTEND_PORT=0 VOLT_POSTGRES_PORT=0 COMPOSE_ANSI=never COMPOSE_PROGRESS=plain
 if [[ -n "$component_report" ]]; then
     [[ $(cat "$component_report/exit_code") == 0 ]]
     cmp "$component_report/checked_commit" "$report_dir/checked_commit"
@@ -315,7 +316,8 @@ if [[ -n "$component_report" ]]; then
         '{synthetic_fixture:true,component_image_ids_matched:true,published_ports_loopback_only:true,
           reader_get_after_revoke:404,marker_in_plaintext_dump:$marker_in_plaintext_dump}' \
         > "$report_dir/storage-boundary.json"
-    printf 'S13: revoked reader gets 404, marker in plaintext backup: %s\n' "$marker_in_dump"
+    [[ "$marker_in_dump" == false ]] || { printf 'Secret marker was found in PostgreSQL dump\n' >&2; exit 1; }
+    printf 'S13: revoked reader gets 404; synthetic secret marker absent from PostgreSQL dump\n'
 fi
 jq -n \
     --arg checked_commit "$(cat "$report_dir/checked_commit")" \
