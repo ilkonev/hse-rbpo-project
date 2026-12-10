@@ -1,0 +1,612 @@
+{
+  "run": {
+    "checked_commit": "0c4aa3fc94c0f234e4dcda05b46df75f6270cb83",
+    "source_state": "working-tree",
+    "targets": [
+      "http://backend:8080",
+      "http://frontend:80"
+    ],
+    "scope": "dast/scan-scope.md",
+    "passes": [
+      "anonymous",
+      "owner",
+      "reader"
+    ],
+    "backend_image": "sha256:57d272a8cc03d0577b2ed82a465c4dc2513a2012a4e7c67acb3c94f825b41818",
+    "frontend_image": "sha256:e60b9decbc4ea316fe811c9efa0deca1c964b97444f36c76bfd02a2deabc4aa9"
+  },
+  "exit_code": 0,
+  "inputs": [
+    {
+      "path": "scripts/dast-checks.sh",
+      "sha256": "dee074c745b934b6733fef2359f950089a02e8752b9ffb567f215c3952d7088e"
+    },
+    {
+      "path": "dast/plan-anon.json",
+      "sha256": "d5e11120f51e2b973c17a25b9756b768fd61e7bc40158677d1c13a15ba648669"
+    },
+    {
+      "path": "dast/plan-owner.json",
+      "sha256": "6075dad8984103dd5deb5f87173f6ff2eac86b5cdd11bc53b9a1d82598fb07b9"
+    },
+    {
+      "path": "dast/plan-reader.json",
+      "sha256": "3423d003c624f1b71f8af3123da0885128f1ae37efc53781a3a6c81f81b84432"
+    },
+    {
+      "path": "src/compose.yaml",
+      "sha256": "aae8d9d27da8383c799c914918c9a53a04569f946c8348fbf6779148578eae81"
+    },
+    {
+      "path": "src/frontend/nginx.conf",
+      "sha256": "250f7723ad977830ce434f2437224eebec0ed1250df914d62cfa6b425eeba5ba"
+    }
+  ],
+  "zap_passes": {
+    "anonymous": {
+      "image_id": "sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+      "alerts": [
+        {
+          "pluginId": "10020",
+          "alertRef": "10020-1",
+          "name": "Missing Anti-clickjacking Header",
+          "risk": "Medium",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/"
+        },
+        {
+          "pluginId": "10036",
+          "alertRef": "10036",
+          "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+          "risk": "Low",
+          "confidence": "High",
+          "method": "GET",
+          "url": "http://frontend/api/users/me"
+        },
+        {
+          "pluginId": "10038",
+          "alertRef": "10038-1",
+          "name": "Content Security Policy (CSP) Header Not Set",
+          "risk": "Medium",
+          "confidence": "High",
+          "method": "GET",
+          "url": "http://frontend/"
+        },
+        {
+          "pluginId": "10109",
+          "alertRef": "10109",
+          "name": "Modern Web Application",
+          "risk": "Informational",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/"
+        },
+        {
+          "pluginId": "10036",
+          "alertRef": "10036",
+          "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+          "risk": "Low",
+          "confidence": "High",
+          "method": "GET",
+          "url": "http://frontend/"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://backend:8080/health"
+        }
+      ],
+      "report": {
+        "version": "2.16.0",
+        "generated": "Thu, 10 Dec 2026 19:18:22",
+        "site": [
+          {
+            "name": "http://backend:8080",
+            "host": "backend",
+            "port": "8080",
+            "alerts": [
+              {
+                "pluginid": "10021",
+                "alertRef": "10021",
+                "name": "X-Content-Type-Options Header Missing",
+                "riskcode": "1",
+                "confidence": "2",
+                "count": "1",
+                "cweid": "693"
+              }
+            ]
+          },
+          {
+            "name": "http://frontend",
+            "host": "frontend",
+            "port": "80",
+            "alerts": [
+              {
+                "pluginid": "10038",
+                "alertRef": "10038-1",
+                "name": "Content Security Policy (CSP) Header Not Set",
+                "riskcode": "2",
+                "confidence": "3",
+                "count": "1",
+                "cweid": "693"
+              },
+              {
+                "pluginid": "10020",
+                "alertRef": "10020-1",
+                "name": "Missing Anti-clickjacking Header",
+                "riskcode": "2",
+                "confidence": "2",
+                "count": "1",
+                "cweid": "1021"
+              },
+              {
+                "pluginid": "10036",
+                "alertRef": "10036",
+                "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+                "riskcode": "1",
+                "confidence": "3",
+                "count": "2",
+                "cweid": "497"
+              },
+              {
+                "pluginid": "10021",
+                "alertRef": "10021",
+                "name": "X-Content-Type-Options Header Missing",
+                "riskcode": "1",
+                "confidence": "2",
+                "count": "1",
+                "cweid": "693"
+              },
+              {
+                "pluginid": "10109",
+                "alertRef": "10109",
+                "name": "Modern Web Application",
+                "riskcode": "0",
+                "confidence": "2",
+                "count": "1",
+                "cweid": "-1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "image_id": "sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+      "alerts": [
+        {
+          "pluginId": "10036",
+          "alertRef": "10036",
+          "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+          "risk": "Low",
+          "confidence": "High",
+          "method": "GET",
+          "url": "http://frontend/api/users/me"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://backend:8080/api/workspaces"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/api/users/me"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://backend:8080/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://backend:8080/api/workspaces/43786237-9036-4eaa-8a83-a25a11e19390/secrets"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://backend:8080/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f/readers"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://backend:8080/api/workspaces/43786237-9036-4eaa-8a83-a25a11e19390/audit"
+        }
+      ],
+      "report": {
+        "version": "2.16.0",
+        "generated": "Thu, 10 Dec 2026 19:18:26",
+        "site": [
+          {
+            "name": "http://backend:8080",
+            "host": "backend",
+            "port": "8080",
+            "alerts": [
+              {
+                "pluginid": "10021",
+                "alertRef": "10021",
+                "name": "X-Content-Type-Options Header Missing",
+                "riskcode": "1",
+                "confidence": "2",
+                "count": "5",
+                "cweid": "693"
+              }
+            ]
+          },
+          {
+            "name": "http://frontend",
+            "host": "frontend",
+            "port": "80",
+            "alerts": [
+              {
+                "pluginid": "10036",
+                "alertRef": "10036",
+                "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+                "riskcode": "1",
+                "confidence": "3",
+                "count": "1",
+                "cweid": "497"
+              },
+              {
+                "pluginid": "10021",
+                "alertRef": "10021",
+                "name": "X-Content-Type-Options Header Missing",
+                "riskcode": "1",
+                "confidence": "2",
+                "count": "1",
+                "cweid": "693"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "reader": {
+      "image_id": "sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+      "alerts": [
+        {
+          "pluginId": "10036",
+          "alertRef": "10036",
+          "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+          "risk": "Low",
+          "confidence": "High",
+          "method": "GET",
+          "url": "http://frontend/api/users/me"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://backend:8080/api/workspaces"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/api/users/me"
+        },
+        {
+          "pluginId": "10036",
+          "alertRef": "10036",
+          "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+          "risk": "Low",
+          "confidence": "High",
+          "method": "GET",
+          "url": "http://frontend/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f"
+        },
+        {
+          "pluginId": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "risk": "Low",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f"
+        }
+      ],
+      "report": {
+        "version": "2.16.0",
+        "generated": "Thu, 10 Dec 2026 19:18:31",
+        "site": [
+          {
+            "name": "http://backend:8080",
+            "host": "backend",
+            "port": "8080",
+            "alerts": [
+              {
+                "pluginid": "10021",
+                "alertRef": "10021",
+                "name": "X-Content-Type-Options Header Missing",
+                "riskcode": "1",
+                "confidence": "2",
+                "count": "1",
+                "cweid": "693"
+              }
+            ]
+          },
+          {
+            "name": "http://frontend",
+            "host": "frontend",
+            "port": "80",
+            "alerts": [
+              {
+                "pluginid": "10036",
+                "alertRef": "10036",
+                "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+                "riskcode": "1",
+                "confidence": "3",
+                "count": "1",
+                "cweid": "497"
+              },
+              {
+                "pluginid": "10021",
+                "alertRef": "10021",
+                "name": "X-Content-Type-Options Header Missing",
+                "riskcode": "1",
+                "confidence": "2",
+                "count": "2",
+                "cweid": "693"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "http_observations": [
+    {
+      "phase": "anonymous",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/users/me",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/health",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/43786237-9036-4eaa-8a83-a25a11e19390/audit",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "owner",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/users/me",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": true,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/43786237-9036-4eaa-8a83-a25a11e19390/secrets",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": true,
+      "no_store": true
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f/readers",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/43786237-9036-4eaa-8a83-a25a11e19390/audit",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/users/me",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": true,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "reader",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": true,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/43786237-9036-4eaa-8a83-a25a11e19390/audit",
+      "expected": 403,
+      "actual": 403,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "PUT",
+      "path": "/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f",
+      "expected": 403,
+      "actual": 403,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "POST",
+      "path": "/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f/readers",
+      "expected": 403,
+      "actual": 403,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/secrets/7888ddeb-f0c4-4347-acbd-9d1a3d08407f",
+      "expected": 404,
+      "actual": 404,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    }
+  ]
+}

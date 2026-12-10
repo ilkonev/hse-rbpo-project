@@ -1,0 +1,359 @@
+{
+  "run": {
+    "checked_commit": "0c4aa3fc94c0f234e4dcda05b46df75f6270cb83",
+    "source_state": "working-tree",
+    "targets": [
+      "http://backend:8080",
+      "http://frontend:80"
+    ],
+    "scope": "dast/scan-scope.md",
+    "passes": [
+      "anonymous",
+      "owner",
+      "reader"
+    ],
+    "backend_image": "sha256:3ae1f36d97b47a1fad3b74f53fbe423f421de8c39f5079ce0b0fe38e40d46f64",
+    "frontend_image": "sha256:97c15e9dd8cb531e6fe650b76e064c6f1f394ab82bf2063c9ccda1648ad9ffd0",
+    "postgres_image": "sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf",
+    "zap_image_ref": "zaproxy/zap-stable:2.16.0@sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+    "zap_version": "2.16.0"
+  },
+  "exit_code": 0,
+  "inputs": [
+    {
+      "path": "scripts/dast-checks.sh",
+      "sha256": "e78a50f231e6e5889d621602ea3e6f78e061ef708a50c95d0b4247dbdeb510bd"
+    },
+    {
+      "path": "dast/plan-anon.json",
+      "sha256": "d5e11120f51e2b973c17a25b9756b768fd61e7bc40158677d1c13a15ba648669"
+    },
+    {
+      "path": "dast/plan-owner.json",
+      "sha256": "6075dad8984103dd5deb5f87173f6ff2eac86b5cdd11bc53b9a1d82598fb07b9"
+    },
+    {
+      "path": "dast/plan-reader.json",
+      "sha256": "3423d003c624f1b71f8af3123da0885128f1ae37efc53781a3a6c81f81b84432"
+    },
+    {
+      "path": "src/compose.yaml",
+      "sha256": "aae8d9d27da8383c799c914918c9a53a04569f946c8348fbf6779148578eae81"
+    },
+    {
+      "path": "src/backend/Dockerfile",
+      "sha256": "c8fe769e4021ca3e4a0c757c86885073a6d18335cc43ba1b43ee2bddb6c20c5d"
+    },
+    {
+      "path": "src/backend/api/Program.cs",
+      "sha256": "853c702fa646650050344e3b4ed0b73f79cd7060d955c3466f1b6d8efb8455d3"
+    },
+    {
+      "path": "src/frontend/Dockerfile",
+      "sha256": "768d71950ed7d28a6eaec0f1b59486e49c3da5f868d5d66c2555ec8d84cb3bef"
+    },
+    {
+      "path": "src/frontend/nginx.conf",
+      "sha256": "5e20248386e0b72db1e503eb0e14ef910f8ec542eaf0a030cc869fd34880f521"
+    }
+  ],
+  "zap_passes": {
+    "anonymous": {
+      "image_id": "sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+      "alerts": [
+        {
+          "pluginId": "10109",
+          "alertRef": "10109",
+          "name": "Modern Web Application",
+          "risk": "Informational",
+          "confidence": "Medium",
+          "method": "GET",
+          "url": "http://frontend/"
+        }
+      ],
+      "report": {
+        "version": "2.16.0",
+        "generated": "Thu, 10 Dec 2026 19:19:43",
+        "site": [
+          {
+            "name": "http://backend:8080",
+            "host": "backend",
+            "port": "8080",
+            "alerts": []
+          },
+          {
+            "name": "http://frontend",
+            "host": "frontend",
+            "port": "80",
+            "alerts": [
+              {
+                "pluginid": "10109",
+                "alertRef": "10109",
+                "name": "Modern Web Application",
+                "riskcode": "0",
+                "confidence": "2",
+                "count": "1",
+                "cweid": "-1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "owner": {
+      "image_id": "sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+      "alerts": [],
+      "report": {
+        "version": "2.16.0",
+        "generated": "Thu, 10 Dec 2026 19:19:48",
+        "site": [
+          {
+            "name": "http://backend:8080",
+            "host": "backend",
+            "port": "8080",
+            "alerts": []
+          },
+          {
+            "name": "http://frontend",
+            "host": "frontend",
+            "port": "80",
+            "alerts": []
+          }
+        ]
+      }
+    },
+    "reader": {
+      "image_id": "sha256:391f66efa53b30de40d4a1c6e28146477263552fc828bc7613c9cd11a2949908",
+      "alerts": [],
+      "report": {
+        "version": "2.16.0",
+        "generated": "Thu, 10 Dec 2026 19:19:53",
+        "site": [
+          {
+            "name": "http://backend:8080",
+            "host": "backend",
+            "port": "8080",
+            "alerts": []
+          },
+          {
+            "name": "http://frontend",
+            "host": "frontend",
+            "port": "80",
+            "alerts": []
+          }
+        ]
+      }
+    }
+  },
+  "http_observations": [
+    {
+      "phase": "anonymous",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/users/me",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/health",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/secrets/eb16a05f-d084-46f3-b7b1-9e7a2246a8d4",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "anonymous",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/a8b80713-8513-499a-abca-d96dd636ded0/audit",
+      "expected": 401,
+      "actual": 401,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "owner",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/users/me",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": true,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/a8b80713-8513-499a-abca-d96dd636ded0/secrets",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/secrets/eb16a05f-d084-46f3-b7b1-9e7a2246a8d4",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": true,
+      "no_store": true
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/secrets/eb16a05f-d084-46f3-b7b1-9e7a2246a8d4/readers",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "owner",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/a8b80713-8513-499a-abca-d96dd636ded0/audit",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/users/me",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": true,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": false
+    },
+    {
+      "phase": "reader",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/secrets/eb16a05f-d084-46f3-b7b1-9e7a2246a8d4",
+      "expected": 200,
+      "actual": 200,
+      "identity_verified": false,
+      "fixture_value_verified": true,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "GET",
+      "path": "/api/workspaces/a8b80713-8513-499a-abca-d96dd636ded0/audit",
+      "expected": 403,
+      "actual": 403,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "PUT",
+      "path": "/api/secrets/eb16a05f-d084-46f3-b7b1-9e7a2246a8d4",
+      "expected": 403,
+      "actual": 403,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "backend",
+      "method": "POST",
+      "path": "/api/secrets/eb16a05f-d084-46f3-b7b1-9e7a2246a8d4/readers",
+      "expected": 403,
+      "actual": 403,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    },
+    {
+      "phase": "reader",
+      "service": "frontend",
+      "method": "GET",
+      "path": "/api/secrets/eb16a05f-d084-46f3-b7b1-9e7a2246a8d4",
+      "expected": 404,
+      "actual": 404,
+      "identity_verified": false,
+      "fixture_value_verified": false,
+      "no_store": true
+    }
+  ]
+}

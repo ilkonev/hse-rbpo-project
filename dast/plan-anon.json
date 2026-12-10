@@ -1,0 +1,11 @@
+{
+  "name": "anonymous",
+  "requests": [
+    { "service": "frontend", "method": "GET", "path": "/", "expected": 200 },
+    { "service": "frontend", "method": "GET", "path": "/api/users/me", "expected": 401 },
+    { "method": "GET", "path": "/health", "expected": 200 },
+    { "method": "GET", "path": "/api/workspaces", "expected": 401 },
+    { "method": "GET", "path": "/api/secrets/{secretId}", "expected": 401 },
+    { "method": "GET", "path": "/api/workspaces/{workspaceId}/audit", "expected": 401 }
+  ]
+}
