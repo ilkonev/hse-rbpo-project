@@ -7,6 +7,8 @@ if [[ -z "$report_dir" ]]; then
 fi
 mkdir -p "$report_dir"
 report_dir=$(cd "$report_dir" && pwd)
+component_report=${2:-}
+if [[ -n "$component_report" ]]; then component_report=$(cd "$component_report" && pwd); fi
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 require() {
@@ -60,7 +62,27 @@ if ! docker image inspect "$zap_image" >/dev/null 2>&1; then
 fi
 
 export VOLT_JWT_KEY="$jwt_key" VOLT_API_PORT=0 VOLT_FRONTEND_PORT=0 VOLT_POSTGRES_PORT=0 COMPOSE_ANSI=never COMPOSE_PROGRESS=plain
-"${compose[@]}" up --build --detach
+if [[ -n "$component_report" ]]; then
+    [[ $(cat "$component_report/exit_code") == 0 ]]
+    cmp "$component_report/checked_commit" "$report_dir/checked_commit"
+    override="$temp_dir/images.json"
+    printf '{"services":{}}\n' > "$override"
+    for service in backend frontend; do
+        image=$(jq -er '.Metadata.RepoTags[0]' "$component_report/$service-trivy.json")
+        installed=$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$image")
+        [[ "$installed" == "$(cat "$component_report/$service-image.txt")" ]] || {
+            printf 'Component scan image mismatch: %s\n' "$service" >&2
+            exit 1
+        }
+        jq --arg service "$service" --arg image "$image" '.services[$service] = {image:$image}' \
+            "$override" > "$override.next"
+        mv "$override.next" "$override"
+    done
+    compose+=(-f "$override")
+    "${compose[@]}" up --no-build --detach
+else
+    "${compose[@]}" up --build --detach
+fi
 api_url="http://$("${compose[@]}" port backend 8080)"
 
 wait_for_health() {
@@ -101,7 +123,9 @@ read -r _ outsider_email <<< "$outsider"
 status=$(direct_json POST /api/workspaces "$owner_token" '{"name":"DAST workspace"}')
 [[ "$status" == 201 ]] || { printf 'Workspace creation returned HTTP %s\n' "$status" >&2; exit 1; }
 workspace_id=$(jq -r '.id' "$temp_dir/response.json")
-status=$(direct_json POST "/api/workspaces/$workspace_id/secrets" "$owner_token" '{"name":"DAST secret","description":"Synthetic data","value":"dast-synthetic-value"}')
+fixture_value="dast-$(openssl rand -hex 16)"
+status=$(direct_json POST "/api/workspaces/$workspace_id/secrets" "$owner_token" \
+    "$(jq -nc --arg value "$fixture_value" '{name:"DAST secret",description:"Synthetic data",value:$value}')")
 [[ "$status" == 201 ]] || { printf 'Secret creation returned HTTP %s\n' "$status" >&2; exit 1; }
 secret_id=$(jq -r '.id' "$temp_dir/response.json")
 status=$(direct_json POST "/api/secrets/$secret_id/readers" "$owner_token" "$(jq -nc --arg email "$reader_email" '{email:$email}')")
@@ -177,7 +201,7 @@ send_through_zap() {
         fi
     fi
     if [[ "$path" == "/api/secrets/$secret_id" && "$method" == GET && "$actual" == 200 ]]; then
-        if jq -e '.value == "dast-synthetic-value"' "$output" >/dev/null; then
+        if jq -e --arg value "$fixture_value" '.value == $value' "$output" >/dev/null; then
             fixture_value_verified=true
         fi
     fi
@@ -268,6 +292,31 @@ rm "$report_dir/http-observations.ndjson"
 backend_container=$("${compose[@]}" ps -q backend)
 frontend_container=$("${compose[@]}" ps -q frontend)
 postgres_container=$("${compose[@]}" ps -q postgres)
+if [[ -n "$component_report" ]]; then
+    for service in backend frontend; do
+        container=$("${compose[@]}" ps -q "$service")
+        running_image=$(docker inspect --format '{{.Image}}' "$container")
+        running_id=$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$running_image")
+        [[ "$running_id" == "$(cat "$component_report/$service-image.txt")" ]]
+    done
+    docker inspect --format '{{json .NetworkSettings.Ports}}' \
+        "$backend_container" "$frontend_container" "$postgres_container" |
+        jq -e -s 'length == 3 and all(.[]; [.[] | .[]?] as $ports |
+          ($ports | length) > 0 and all($ports[]; .HostIp == "127.0.0.1"))' >/dev/null
+
+    # Inspect only the synthetic row's table in the disposable test database.
+    # Keep neither the dump nor the fixture value in the evidence.
+    "${compose[@]}" exec -T postgres pg_dump -U volt -d volt \
+        --data-only --table=public.secrets > "$temp_dir/secrets.sql"
+    grep -F 'COPY public.secrets ' "$temp_dir/secrets.sql" >/dev/null
+    marker_in_dump=false
+    if grep -F -- "$fixture_value" "$temp_dir/secrets.sql" >/dev/null; then marker_in_dump=true; fi
+    jq -n --argjson marker_in_plaintext_dump "$marker_in_dump" \
+        '{synthetic_fixture:true,component_image_ids_matched:true,published_ports_loopback_only:true,
+          reader_get_after_revoke:404,marker_in_plaintext_dump:$marker_in_plaintext_dump}' \
+        > "$report_dir/storage-boundary.json"
+    printf 'S13: revoked reader gets 404, marker in plaintext backup: %s\n' "$marker_in_dump"
+fi
 jq -n \
     --arg checked_commit "$(cat "$report_dir/checked_commit")" \
     --arg source_state "$(cat "$report_dir/source_state")" \

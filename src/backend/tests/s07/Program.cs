@@ -63,6 +63,19 @@ async Task VerifyAsync()
     var outsiderSecretId = outsiderSecret.RootElement.GetProperty("id").GetGuid();
     Console.WriteLine("PASS owner creates a workspace and secret");
 
+    var secretPath = $"/api/secrets/{secretId}";
+    var readersPath = $"{secretPath}/readers";
+    var secretInput = new { name = "Denied", description = "", value = "synthetic-denied" };
+    await SendAsync(HttpMethod.Get, secretPath, expected: HttpStatusCode.Unauthorized);
+    await SendAsync(HttpMethod.Post, $"/api/workspaces/{workspaceId}/secrets", secretInput, expected: HttpStatusCode.Unauthorized);
+    await SendAsync(HttpMethod.Put, secretPath, secretInput, expected: HttpStatusCode.Unauthorized);
+    await SendAsync(HttpMethod.Delete, secretPath, expected: HttpStatusCode.Unauthorized);
+    await SendAsync(HttpMethod.Post, readersPath, new { email = reader.Email }, expected: HttpStatusCode.Unauthorized);
+    await SendAsync(HttpMethod.Delete, $"{readersPath}/{reader.Id}", expected: HttpStatusCode.Unauthorized);
+    var ownerSecretsAfterDenials = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/secrets", token: owner.Token);
+    Assert(ownerSecretsAfterDenials.RootElement.GetArrayLength() == 1, "Anonymous request changed the secret list");
+    Console.WriteLine("PASS anonymous secret and grant operations are rejected");
+
     await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.NotFound);
     await SendAsync(HttpMethod.Get, $"/api/secrets/{outsiderSecretId}", token: owner.Token, expected: HttpStatusCode.NotFound);
     await SendAsync(HttpMethod.Put, $"/api/secrets/{outsiderSecretId}",
@@ -93,6 +106,7 @@ async Task VerifyAsync()
     await SendAsync(HttpMethod.Delete, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.Forbidden);
     await SendAsync(HttpMethod.Post, $"/api/secrets/{secretId}/readers",
         new { email = outsider.Email }, reader.Token, HttpStatusCode.Forbidden);
+    await SendAsync(HttpMethod.Delete, $"{readersPath}/{reader.Id}", token: reader.Token, expected: HttpStatusCode.Forbidden);
     await SendAsync(HttpMethod.Post, $"/api/workspaces/{workspaceId}/secrets",
         new { name = "Denied", description = "", value = "nope" }, reader.Token, HttpStatusCode.Forbidden);
     var unchanged = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: owner.Token, expected: HttpStatusCode.OK);
@@ -105,23 +119,32 @@ async Task VerifyAsync()
     Assert(updated.RootElement.GetProperty("value").GetString() == "rotated-value", "Owner update was not saved");
     Console.WriteLine("PASS secret creation, reading and updating responses forbid HTTP caching");
     var readers = await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}/readers", token: owner.Token, expected: HttpStatusCode.OK);
-    Assert(readers.RootElement.GetArrayLength() == 1, "Owner cannot inspect the grant list");
+    Assert(readers.RootElement.GetArrayLength() == 1 && readers.RootElement[0].GetProperty("userId").GetGuid() == reader.Id,
+        "Rejected reader operations changed the grant list");
     await SendAsync(HttpMethod.Delete, $"/api/secrets/{secretId}/readers/{reader.Id}", token: owner.Token, expected: HttpStatusCode.NoContent);
     await SendAsync(HttpMethod.Get, $"/api/secrets/{secretId}", token: reader.Token, expected: HttpStatusCode.NotFound);
     Console.WriteLine("PASS owner updates the secret and revocation immediately removes reader access");
 
-    var audit = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token, expected: HttpStatusCode.OK);
-    var actions = audit.RootElement.EnumerateArray().Select(item => item.GetProperty("action").GetString()).ToHashSet();
-    foreach (var action in new[] { "secret.created", "secret.read", "secret.updated", "access.granted", "access.revoked" })
-        Assert(actions.Contains(action), $"Audit event {action} is missing");
-    Assert(!audit.RootElement.GetRawText().Contains("rotated-value", StringComparison.Ordinal), "Audit log contains secret value");
     await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: reader.Token, expected: HttpStatusCode.Forbidden);
-    Console.WriteLine("PASS audit records actions without secret values and is owner-only");
-
     await SendAsync(HttpMethod.Delete, $"/api/secrets/{secretId}", token: owner.Token, expected: HttpStatusCode.NoContent);
     var empty = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/secrets", token: owner.Token, expected: HttpStatusCode.OK);
     Assert(empty.RootElement.GetArrayLength() == 0, "Owner deletion did not remove the secret");
     Console.WriteLine("PASS owner deletes a secret");
+
+    var audit = await SendAsync(HttpMethod.Get, $"/api/workspaces/{workspaceId}/audit", token: owner.Token);
+    var requiredActions = new[] { "secret.created", "secret.read", "secret.updated", "secret.deleted", "access.granted", "access.revoked" };
+    foreach (var action in requiredActions)
+    {
+        var expectedActor = action == "secret.read" ? reader.Id : owner.Id;
+        Assert(audit.RootElement.EnumerateArray().Any(item =>
+            item.GetProperty("action").GetString() == action
+            && item.GetProperty("objectId").GetGuid() == secretId
+            && item.GetProperty("actorId").GetGuid() == expectedActor
+            && item.GetProperty("createdAt").TryGetDateTimeOffset(out _)), $"Audit event {action} is missing or incomplete");
+    }
+    foreach (var value in new[] { "s06-test-secret-value", "rotated-value", "S07-test-password-2026" })
+        Assert(!audit.RootElement.GetRawText().Contains(value, StringComparison.Ordinal), "Audit log contains sensitive fixture data");
+    Console.WriteLine("PASS owner-only audit records all six actions without fixture secrets or password");
 
     async Task<(Guid Id, string Email, string Token)> RegisterAsync(string prefix)
     {

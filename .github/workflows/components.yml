@@ -2,7 +2,7 @@ name: Volt component analysis
 
 on:
   push:
-    branches: [main, s-11]
+    branches: [main, s-11, s-13]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,10 +21,15 @@ jobs:
       - name: Scan dependencies and runtime images
         run: bash scripts/component-checks.sh "$RUNNER_TEMP/volt-components"
 
+      - name: Check release boundaries on scanned images
+        run: bash scripts/dast-checks.sh "$RUNNER_TEMP/volt-release-checks" "$RUNNER_TEMP/volt-components"
+
       - name: Upload component evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: volt-components-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/volt-components/
+          path: |
+            ${{ runner.temp }}/volt-components/
+            ${{ runner.temp }}/volt-release-checks/
           if-no-files-found: warn
