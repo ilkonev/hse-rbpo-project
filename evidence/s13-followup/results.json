@@ -1,0 +1,51 @@
+{
+  "checked_commit": "2f1b19f7af6a9121a81c7d229056c3bac96ad572",
+  "source_state": "clean",
+  "run_date": "2026-12-11",
+  "exit_codes": {
+    "verification": 0,
+    "security": 0,
+    "components": 0,
+    "dast": 0
+  },
+  "storage_boundary": {
+    "synthetic_fixture": true,
+    "component_image_ids_matched": true,
+    "published_ports_loopback_only": true,
+    "reader_get_after_revoke": 404,
+    "marker_in_plaintext_dump": false
+  },
+  "dast": {
+    "checked_http_observations": 19,
+    "zap_version": "2.16.0",
+    "backend_image": "sha256:15c734494a60e8c02144f1047f7e99a25bbf0f93f3b558c6d7954477cb507c60",
+    "frontend_image": "sha256:558b1e967279f38cf603bb12203f27bf35843e385356e532083b389f6536a124",
+    "postgres_image": "sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf"
+  },
+  "component_analysis": {
+    "platform": "linux/arm64",
+    "trivy_db_updated_at": "2026-12-11T07:12:25.5619691Z",
+    "severity_counts": {
+      "dependencies": {},
+      "backend": {
+        "LOW": 6,
+        "MEDIUM": 59
+      },
+      "frontend": {
+        "MEDIUM": 6
+      }
+    },
+    "cyclonedx_sbom_images": [
+      "backend",
+      "frontend"
+    ]
+  },
+  "source_analysis": {
+    "semgrep_rules_matched": [
+      "volt-browser-token-persistence"
+    ],
+    "semgrep_errors": 0,
+    "gitleaks_tree_findings": 0,
+    "gitleaks_history_findings": 1
+  }
+}
